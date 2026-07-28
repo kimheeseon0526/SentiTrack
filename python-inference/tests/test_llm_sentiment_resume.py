@@ -164,6 +164,7 @@ def test_resume_retries_existing_failure(tmp_path):
     report = run_resumable(records, adapter, output, resume=True)
 
     assert adapter.calls == [records[0]["text"]]
+    assert report["metadata"]["retry_candidate_count"] == 1
     assert report["metadata"]["retried_failure_count"] == 1
     assert report["predictions"][0]["error"] is None
 
@@ -209,8 +210,53 @@ def test_use_cache_hit_avoids_api_call(tmp_path):
     assert adapter.calls == []
     assert report["predictions"][0]["cache_hit"] is True
     assert report["metadata"]["cache_hit_count"] == 1
+    assert report["metadata"]["cache_miss_count"] == 0
+    assert report["metadata"]["reused_success_count"] == 1
+    assert report["metadata"]["cache_reused_success_count"] == 1
+    assert report["metadata"]["retry_candidate_count"] == 0
     assert report["metadata"]["actual_api_call_count"] == 0
     assert report["overall_metrics"]["successful_predictions"] == 1
+
+
+def test_use_cache_miss_success_is_not_retry_candidate(tmp_path):
+    records = make_records(1)
+    cache = JsonlLLMCache(tmp_path / "cache.jsonl")
+    adapter = FakeAdapter()
+
+    report = run_resumable(records, adapter, tmp_path / "report.json", cache=cache, use_cache=True)
+
+    assert adapter.calls == [records[0]["text"]]
+    assert report["predictions"][0]["cache_hit"] is False
+    assert report["metadata"]["cache_hit_count"] == 0
+    assert report["metadata"]["cache_miss_count"] == 1
+    assert report["metadata"]["reused_success_count"] == 0
+    assert report["metadata"]["cache_reused_success_count"] == 0
+    assert report["metadata"]["retry_candidate_count"] == 0
+
+
+def test_incompatible_cache_is_not_counted_as_success_reuse(tmp_path):
+    records = make_records(1)
+    cache = JsonlLLMCache(tmp_path / "cache.jsonl")
+    cache.set(
+        build_cache_key(records[0]["text"], "model-a", PROMPT_VERSION, SCHEMA_VERSION),
+        {
+            "cache_key_parts": cache_key_parts(records[0]["text"], "model-a", PROMPT_VERSION, SCHEMA_VERSION),
+            "raw_text": "{not valid json",
+            "latency_ms": 1.0,
+            "token_usage": None,
+        },
+    )
+    adapter = FakeAdapter()
+
+    report = run_resumable(records, adapter, tmp_path / "report.json", cache=cache, use_cache=True)
+
+    assert adapter.calls == [records[0]["text"]]
+    assert report["predictions"][0]["cache_hit"] is False
+    assert report["metadata"]["cache_hit_count"] == 0
+    assert report["metadata"]["cache_miss_count"] == 1
+    assert report["metadata"]["reused_success_count"] == 0
+    assert report["metadata"]["cache_reused_success_count"] == 0
+    assert report["metadata"]["retry_candidate_count"] == 0
 
 
 def test_refresh_cache_ignores_cache(tmp_path):
@@ -369,8 +415,12 @@ def test_actual_api_call_count_counts_only_provider_attempts(tmp_path):
     report = run_resumable(records, adapter, output, resume=True, cache=cache, use_cache=True)
 
     assert adapter.calls == [records[2]["text"]]
-    assert report["metadata"]["reused_success_count"] == 1
+    assert report["metadata"]["reused_success_count"] == 2
+    assert report["metadata"]["resume_reused_success_count"] == 1
+    assert report["metadata"]["cache_reused_success_count"] == 1
     assert report["metadata"]["cache_hit_count"] == 1
+    assert report["metadata"]["cache_miss_count"] == 1
+    assert report["metadata"]["retry_candidate_count"] == 0
     assert report["metadata"]["actual_api_call_count"] == 1
 
 

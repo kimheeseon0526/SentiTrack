@@ -49,6 +49,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Evaluate LLM structured sentiment from cache only, no live calls.")
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET_PATH)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--cache-path", type=Path, default=DEFAULT_CACHE_PATH)
     parser.add_argument("--prompt-version", default=PROMPT_VERSION)
     parser.add_argument("--model", default=PLACEHOLDER_MODEL)
     return parser.parse_args()
@@ -67,7 +68,7 @@ def main_run() -> int:
         prompt_version=prompt_version,
         schema_version=schema_version,
     )
-    cache = JsonlLLMCache(DEFAULT_CACHE_PATH)
+    cache = JsonlLLMCache(args.cache_path)
 
     report = evaluate_llm_records(
         records,

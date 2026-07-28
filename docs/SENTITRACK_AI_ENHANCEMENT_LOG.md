@@ -1002,6 +1002,87 @@ MIXED 골드 10건 중 eval-023, eval-024, eval-028이 새로 정확히 MIXED로
 - `python -c "import yaml; yaml.safe_load(...)"`로 YAML 문법 파싱 확인, `concurrency` 블록 정상 인식.
 - 실제 배포는 트리거하지 않고 diff만 검토 후 반영.
 
+## 260728
+
+### 작업명: LLM 고정 모델 v2 전체 40건 평가 및 cache 통계 의미 교정
+
+### 작업 목적
+- `openrouter/free` router alias가 아니라 특정 고정 모델 한 종류로 `sentiment_eval_reviews.jsonl` 40건 전체를 평가해, 여러 모델이 섞이지 않은 LLM structured sentiment 기준선을 확보한다.
+- 동일 JSONL cache로 cache-only replay를 수행해 외부 API 호출 0건으로 예측과 metric이 재현되는지 확인한다.
+- 리포트 metadata의 cache hit/miss/reuse/retry 통계가 실제 의미와 어긋나는 문제를 최소 범위로 고친다.
+
+### API key 설정 및 smoke 검증
+- API key 설정 과정에서 실제 키 원문이나 일부 값은 기록하지 않았다.
+- 첫 smoke 실패 원인: 환경변수에 API 키가 1글자로 잘못 저장되어 provider 인증이 실패했다.
+- API key 상태 endpoint에서 200 응답을 확인한 뒤 smoke 평가가 성공했다.
+
+### 고정 모델 선정
+- 사용 모델: `google/gemma-4-26b-a4b-it:free`.
+- prompt/schema: `sentiment-aspect-v2-taxonomy` / `llm-sentiment-schema-v2-taxonomy`.
+- router 모델(`openrouter/free`)은 요청마다 실제 응답 모델이 달라질 수 있으므로 "단일 고정 모델의 40건 성능"으로 보고하기에 부적합해 배제했다.
+- 이번 평가의 `resolved_model_distribution`은 `google/gemma-4-26b-a4b-it:free = 40`으로 한 종류만 관측됐다.
+
+### live 40건 평가 결과
+- 평가 데이터: `SYNTHETIC` 40건, 클래스 분포 POSITIVE/NEGATIVE/MIXED/NEUTRAL 각 10건.
+- 최초 live 평가: `actual_api_call_count=40`, `successful_predictions=40`, `failed_predictions=0`.
+- Overall accuracy: `40/40 = 1.0000`.
+- 클래스별 accuracy: POSITIVE 10/10, NEGATIVE 10/10, MIXED 10/10, NEUTRAL 10/10.
+- Aspect name precision/recall/F1: `0.8679 / 0.8846 / 0.8762`.
+- Aspect name+sentiment pair precision/recall/F1: `0.8545 / 0.8868 / 0.8704`.
+- Evidence validation: `1.0000`.
+- Taxonomy violations: `0`.
+- Missing aspect rows: `6`; additional aspect rows: `7`.
+- `eval-034`: gold `NEUTRAL`, predicted `NEUTRAL`, match `true`.
+
+### cache-only replay 결과
+- 같은 cache로 Python cache-only replay를 수행했고 외부 API 호출은 0건이었다.
+- replay metadata: `expected_api_call_count=0`, `actual_api_call_count=0`, `cache_hit_count=40`, `cache_miss_count=0`, `reused_success_count=40`, `retry_candidate_count=0`.
+- replay 결과: `successful_predictions=40`, `failed_predictions=0`, `exact_match_accuracy=1.0000`.
+- live/replay canonical 결과 hash: `D7124886816CDF3BD733C46F2733048BDA433674CA7AD3205543E33E3AA7BEF4`.
+- cache SHA256 전후 동일: `7DD74555A4DDB51D972221B5519BE1ABABA6857D0AA7748C2C690E2862350F93`.
+
+### cache 통계 모순의 원인
+- 기존 `reused_success_count`는 cache hit 재사용이 아니라 resume 시 기존 report의 성공 prediction을 재사용한 수만 세고 있었다.
+- 기존 `retry_candidate_count`는 과거 실패 cache 항목이 아니라 resume으로 건너뛰지 않고 평가 루프에 들어간 전체 항목을 뜻해 fresh cache miss까지 포함하는 이름 충돌이 있었다.
+- 성공 cache 40건을 prediction으로 실제 재사용했는데도 `reused_success_count=0`, `retry_candidate_count=40`으로 보인 이유는 이 두 필드가 cache 재사용 의미를 반영하지 않았기 때문이다.
+- `partial_saved=true`는 결과 미완료가 아니라 partial-save 기능으로 report 파일을 저장했다는 실행 metadata다. 성공 40건/실패 0건과 모순되지 않는다.
+
+### 변경 파일
+- `python-inference/experiments/llm_sentiment_client.py`: 손상·비호환 cache를 성공 cache hit으로 집계하지 않고 miss처럼 평가 경로로 넘기도록 처리.
+- `python-inference/scripts/evaluate_llm_sentiment.py`: `cache_miss_count` 추가, cache 재사용과 resume 재사용 분리, fresh miss와 retry candidate 구분, dry-run/report metadata 통계 동기화.
+- `python-inference/scripts/evaluate_llm_cache_only.py`: `--cache-path` 지원 및 cache-only replay 통계 동기화.
+- `python-inference/tests/test_llm_sentiment_resume.py`: cache 통계 의미를 검증하는 테스트 보강.
+- `README.md`, `CHANGELOG.md`, `docs/SENTITRACK_AI_ENHANCEMENT_LOG.md`: 최신 고정 모델 평가 결과와 한계 기록.
+- `.gitignore`: LLM cache JSONL 및 LLM evaluation report 산출물 ignore 패턴 보강.
+
+### 신규/수정 테스트
+- 신규 cache miss 성공 호출: `cache_miss_count=1`, `reused_success_count=0`, `retry_candidate_count=0`.
+- 성공 cache 재평가: `cache_hit_count=1`, `cache_miss_count=0`, `reused_success_count=1`, `retry_candidate_count=0`, `actual_api_call_count=0`.
+- 실패 report resume 재시도 대상: `retry_candidate_count=1`.
+- 손상·비호환 cache가 성공 재사용으로 집계되지 않음을 검증.
+- 전체 테스트: `171 passed, 18 warnings`.
+
+### 해결된 문제
+- 성공 cache 재사용 수가 0으로 보고되던 metadata 모순을 해결했다.
+- fresh cache miss와 과거 실패 retry candidate를 분리했다.
+- cache miss 수를 명시해 `expected_api_call_count`/`actual_api_call_count`와 cache hit 수를 함께 해석할 수 있게 했다.
+- cache-only replay에서도 본 평가 스크립트와 같은 통계 의미를 쓰도록 맞췄다.
+- 기존 cache schema 하위 호환과 평가 metric 계산 방식은 유지했다.
+
+### 남은 한계
+- 40건 모두 합성 데이터이며 균형 잡힌 소규모 평가셋이다.
+- Overall 정확도 1.0은 Aspect 완전 일치를 의미하지 않는다.
+- 실제 사용자 리뷰에 대한 일반화 성능을 보장하지 않는다.
+- Missing aspect 6건과 additional aspect 7건이 남아 있다.
+- 무료 모델의 향후 가용성은 변할 수 있다.
+- 운영 `/predict`는 KoELECTRA 기반 프로덕션 경로이고, 이번 LLM 결과는 offline 실험 결과다.
+
+### 다음 작업
+- missing/additional Aspect 오차 분석.
+- 실제 사용자 리뷰 기반 별도 검증셋 구축.
+- 운영 `/predict`와 LLM 실험 결과 분리.
+- Pydantic/MLflow warnings 기술부채 정리.
+
 ## 260722
 
 ### 작업명
@@ -1114,10 +1195,11 @@ LLM 평가 캐시 격리(`--cache-path`) 및 requested/resolved model 분리 기
 - 영향: 앱 계정(`sentitrack_user`)은 `sentitrack` 스키마에 `ALL PRIVILEGES`를 보유해 마이그레이션 실행에는 지장 없음 — 배포 파이프라인은 이미 앱 계정으로 우회 설정됨(커밋 `f94254d`). 다만 root 계정이 필요한 수동 운영 작업은 별도로 비밀번호를 확인해야 한다.
 - 필요한 조치: `MYSQL_ROOT_PASSWORD`와 앱용 비밀번호를 별도 secret으로 분리 (`DEPLOYMENT_FIXES.md`의 "MySQL root password와 앱 유저 password가 같은 `${DB_PASSWORD}`" 항목과 동일 이슈 — 그쪽 체크리스트에서 함께 추적).
 
-### 3. OpenRouter 40건 중 9건 미평가
-- 상태: **미해결**
-- 문제: 이 환경에 `SENTITRACK_LLM_API_KEY`/`SENTITRACK_LLM_MODEL`/`SENTITRACK_LLM_BASE_URL`이 설정되어 있지 않아, 캐시에 없는 9건(POSITIVE 2 / NEGATIVE 1 / NEUTRAL 6)을 평가하지 못했다.
-- 필요한 조치: 실제 API 키 확보 후 `--resume --use-cache`로 나머지 9건 이어서 호출.
+### 3. 과거 v1/router cache-only 31/40 부분 평가
+- 상태: **대체 기준 확보 — 260728 고정 모델 v2 40건 전체 평가 완료**
+- 문제: 260721~260722의 `openrouter/free`/`sentiment-aspect-v1` cache-only 기록은 40건 중 캐시에 있던 31건만 평가한 과거 부분 평가였다. 남은 9건(POSITIVE 2 / NEGATIVE 1 / NEUTRAL 6)을 같은 router alias로 이어서 호출하면 여러 resolved model이 섞일 수 있어 단일 모델 성능으로 보기 어렵다.
+- 조치: 260728에 기존 router cache를 이어 붙이지 않고 `google/gemma-4-26b-a4b-it:free` 고정 모델, v2 taxonomy prompt/schema, 별도 cache로 40건 전체 평가를 완료했다. 과거 `0.9677(30/31)` 기록은 삭제하지 않고 v1/router 부분 평가로 보존하며, 최신 `1.0000(40/40)`과 직접적인 전후 성능 비교로 해석하지 않는다.
+- 남은 작업: 실제 사용자 리뷰 기반 별도 검증셋을 구축하고, 운영 `/predict`와 LLM offline 실험 결과를 계속 분리해 관리한다.
 
 ### 4. 기존 운영 리뷰 재채점 미실시
 - 상태: **미해결**

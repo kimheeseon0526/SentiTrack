@@ -2,6 +2,26 @@
 
 ---
 
+## 2026-07-28
+
+### 변경 사항 (LLM cache 재사용 통계 교정 및 고정 모델 40건 평가 검증)
+
+- `python-inference/scripts/evaluate_llm_sentiment.py` — `cache_hit_count`/`cache_miss_count`/`reused_success_count`/`retry_candidate_count`의 의미를 리포트 필드명과 맞게 교정. fresh cache miss를 retry candidate로 세지 않고, 과거 실패 report를 resume으로 다시 평가하는 경우만 `retry_candidate_count`에 포함하도록 수정
+- resume으로 기존 report 성공 prediction을 재사용한 경우와 JSONL cache 성공 응답을 prediction으로 재사용한 경우를 `resume_reused_success_count`/`cache_reused_success_count`로 분리하고, `reused_success_count`는 둘의 합으로 보고
+- `cache_miss_count`를 metadata에 추가해 compatible cache가 없어 live 평가 경로로 넘어간 수를 명시
+- `python-inference/experiments/llm_sentiment_client.py` — 손상되었거나 schema/evidence 검증에 실패하는 cache entry를 성공 cache hit으로 집계하지 않고 miss처럼 live 평가 경로로 넘기도록 하위 호환 처리
+- `python-inference/scripts/evaluate_llm_cache_only.py` — `--cache-path`를 받아 지정 cache 파일로 cache-only replay를 수행하고, 평가 리포트 통계가 본 평가 스크립트와 같은 의미를 쓰도록 동기화
+- `python-inference/tests/test_llm_sentiment_resume.py` — 신규 cache miss 성공 호출, 성공 cache 재평가, 실패 report resume 재시도, 손상 cache 비재사용 케이스를 검증하도록 테스트 보강
+- `google/gemma-4-26b-a4b-it:free` 고정 모델 한 종류로 `sentiment-aspect-v2-taxonomy`/`llm-sentiment-schema-v2-taxonomy` 전체 40건 평가를 완료하고, 동일 cache-only replay가 외부 API 호출 0건으로 같은 canonical 결과를 재현함을 확인
+- 전체 테스트: `171 passed, 18 warnings`
+
+### 평가 결과와 해석
+
+- 최신 고정 모델 v2 전체 평가: Overall 정확도 `40/40 = 1.0000`, Aspect name F1 `0.8762`, Aspect name+sentiment pair F1 `0.8704`, evidence validation `1.0000`, taxonomy violation `0`, resolved model 분포 `google/gemma-4-26b-a4b-it:free = 40`
+- cache-only replay 검증: `expected_api_call_count=0`, `actual_api_call_count=0`, `cache_hit_count=40`, `cache_miss_count=0`, `reused_success_count=40`, `retry_candidate_count=0`
+- live/replay canonical 결과 hash: `D7124886816CDF3BD733C46F2733048BDA433674CA7AD3205543E33E3AA7BEF4`; cache SHA256 전후 동일: `7DD74555A4DDB51D972221B5519BE1ABABA6857D0AA7748C2C690E2862350F93`
+- 이번 변경은 통계 버그 수정과 별도 고정 모델 평가 결과 기록이다. 과거 v1 cache-only 31/40의 `0.9677`과 최신 v2 고정 모델 40/40의 `1.0000`은 모델·prompt·schema·평가 범위가 달라 직접적인 성능 향상 비교로 해석하지 않는다.
+
 ## 2026-07-22
 
 ### 변경 사항 (LLM 평가 캐시 경로 분리 및 requested/resolved model 구분 기록)

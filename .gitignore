@@ -23,6 +23,8 @@ mlartifacts/
 *.bin
 *.pkl
 python-inference/evaluation/llm_sentiment_cache.jsonl
+python-inference/evaluation/llm_sentiment_cache_*.jsonl
+python-inference/evaluation/llm_sentiment*_report*.json
 
 # Volumes & logs
 volumes/

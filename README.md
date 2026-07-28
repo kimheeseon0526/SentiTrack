@@ -67,7 +67,24 @@ KoELECTRA 이진 분류기는 대조/혼합 문장을 문장 전체 단위로 �
 | False MIXED (신규 오탐) | 0건 |
 | 코드 테스트 | 160 passed (성능 지표가 아니라 테스트 스위트 전체 결과) |
 
-LLM(OpenRouter 무료 모델, structured output) 경로는 대조 문장 판별에서 KoELECTRA보다 뚜렷한 우위를 보였다 — 단, 이 환경에 API 키가 없어 아래 수치는 **40건 중 캐시에 있던 31건만** 네트워크 호출 없이 검증한 결과이며, **나머지 9건(POSITIVE 2 / NEGATIVE 1 / NEUTRAL 6)은 평가되지 않았다.** 40건 전체 실시간 평가가 아니다. 외부 API 호출은 이번에도 **0건**이었다.
+LLM structured output 경로는 2026-07-28에 `google/gemma-4-26b-a4b-it:free` 고정 모델 한 종류만 사용해 40건 전체를 별도 캐시로 평가했다. 실행 조건은 `prompt_version=sentiment-aspect-v2-taxonomy`, `schema_version=llm-sentiment-schema-v2-taxonomy`, 평가 데이터 `SYNTHETIC` 40건(POSITIVE/NEGATIVE/MIXED/NEUTRAL 각 10건)이다. 최초 live 평가는 실제 API 호출 40건으로 40건 모두 성공했고, 동일 캐시 cache-only 재평가는 외부 API 호출 0건으로 같은 예측과 지표를 재현했다.
+
+| 지표 (LLM 고정 모델 v2 taxonomy 전체 평가, 40/40건) | 값 |
+|---|---|
+| 모델 | `google/gemma-4-26b-a4b-it:free` 단일 고정 모델 |
+| Overall 정확도 | **1.0000 (40/40)** |
+| 클래스별 정확도 | POSITIVE 10/10, NEGATIVE 10/10, MIXED 10/10, NEUTRAL 10/10 |
+| Aspect name Precision / Recall / F1 | 0.8679 / 0.8846 / **0.8762** |
+| Aspect name+sentiment pair Precision / Recall / F1 | 0.8545 / 0.8868 / **0.8704** |
+| Evidence validation | **1.0000** |
+| Taxonomy violations | 0 |
+| Missing / additional aspect rows | 6 / 7 |
+| resolved_model_distribution | `google/gemma-4-26b-a4b-it:free` = 40 |
+| cache-only 재평가 외부 API 호출 | 0건 |
+
+한계도 함께 해석해야 한다. 이 결과는 모두 합성 데이터 40건으로 만든 균형 잡힌 소규모 평가셋 기준이며, 실제 사용자 리뷰에 대한 일반화 성능을 보장하지 않는다. `exact_match_accuracy=1.0`은 Overall 라벨 exact match만 의미하고 Aspect 완전 일치를 의미하지 않는다. Aspect 수준에서는 missing aspect row 6건과 additional aspect row 7건이 남아 있으며, 무료 모델의 향후 가용성은 변할 수 있다.
+
+과거 v1 cache-only 기록은 별도 부분 평가로 보존한다. 아래 수치는 `openrouter/free`/`sentiment-aspect-v1` 조합으로 40건 중 캐시에 있던 31건만 네트워크 호출 없이 검증한 결과이며, 최신 v2 고정 모델 40건 전체 평가와 모델·prompt·schema·평가 범위가 달라 직접적인 전후 성능 비교가 아니다.
 
 | 지표 (LLM 캐시 전용 평가, 31/40건) | 값 |
 |---|---|
@@ -81,7 +98,7 @@ LLM(OpenRouter 무료 모델, structured output) 경로는 대조 문장 판별�
 ## 현재 한계
 
 - **LLM 캐시 재현성**: 캐시가 세션 간 last-write-wins로 덮어써지던 버그는 write-once 정책 + 충돌 감지로 코드 레벨에서 수정됐다(상세: [`docs/SENTITRACK_AI_ENHANCEMENT_LOG.md`](docs/SENTITRACK_AI_ENHANCEMENT_LOG.md) 기술 부채 1번). 다만 이미 드리프트됐던 과거 캐시 파일의 값 자체를 자동으로 복구하지는 않는다.
-- **LLM 평가 미완**: 40건 중 9건은 API 키가 없어 여전히 미평가 상태다.
+- **LLM 평가 범위**: 최신 고정 모델 평가는 40건 전체를 완료했지만 모두 합성 데이터 기반의 소규모 균형 평가셋이다. 실제 사용자 리뷰 기반 별도 검증셋은 아직 없다.
 - **DB 계정 정합성**: 운영 DB의 root 계정 비밀번호와 `.env`의 `DB_PASSWORD`가 불일치한다 (앱 계정은 정상 동작하며 마이그레이션 수행에는 지장 없음).
 - **기존 데이터 미재채점**: 버그 수정 이전에 저장된 리뷰(예: id=2)는 재분석하지 않아 여전히 이전 라벨로 남아있다.
 - **MIXED confidence_score**: 절별 확신도가 아니라 원문 전체(baseline) 확신도를 재사용한다.

@@ -73,6 +73,32 @@ def evaluate_llm_records(
     prompt_version: str = PROMPT_VERSION,
     schema_version: str = SCHEMA_VERSION,
 ) -> dict[str, Any]:
+    run_metadata = {
+        "resume_enabled": False,
+        "offset": 0,
+        "requested_limit": len(records),
+        "dataset_total": len(records),
+        "selected_count": len(records),
+        "expected_api_call_count": estimated_call_count(
+            records,
+            adapter.config.model,
+            use_cache,
+            refresh_cache,
+            prompt_version,
+            schema_version,
+            cache=cache,
+        ),
+        "retry_candidate_count": 0,
+        "retried_failure_count": 0,
+        "skipped_by_resume_count": 0,
+        "stopped_early": False,
+        "stop_reason": None,
+        "stopped_at_id": None,
+        "partial_saved": False,
+        "output_path": None,
+        "existing_output_found": False,
+        "refresh_cache_overrides_cache_only": bool(refresh_cache),
+    }
     predictions = [
         evaluate_record(
             record,
@@ -96,6 +122,7 @@ def evaluate_llm_records(
         run_mode="EVALUATION",
         prompt_version=prompt_version,
         schema_version=schema_version,
+        run_metadata=run_metadata,
     )
 
 
@@ -124,6 +151,13 @@ def evaluate_llm_records_resumable(
     retry_candidates = [
         record
         for record in selected_records
+        if resume
+        and existing_predictions.get(record["id"]) is not None
+        and not is_successful_prediction(existing_predictions.get(record["id"]))
+    ]
+    records_requiring_evaluation = [
+        record
+        for record in selected_records
         if not (resume and is_successful_prediction(existing_predictions.get(record["id"])))
     ]
     predictions_by_id = dict(existing_predictions)
@@ -135,7 +169,7 @@ def evaluate_llm_records_resumable(
         "dataset_total": len(records),
         "selected_count": len(selected_records),
         "expected_api_call_count": estimated_call_count(
-            retry_candidates,
+            records_requiring_evaluation,
             adapter.config.model,
             use_cache,
             refresh_cache,
@@ -144,7 +178,10 @@ def evaluate_llm_records_resumable(
             cache=cache,
         ),
         "reused_success_count": 0,
+        "resume_reused_success_count": 0,
+        "cache_reused_success_count": 0,
         "retry_candidate_count": len(retry_candidates),
+        "cache_miss_count": 0,
         "retried_failure_count": 0,
         "skipped_by_resume_count": 0,
         "api_calls_attempted": 0,
@@ -163,6 +200,7 @@ def evaluate_llm_records_resumable(
         existing = existing_predictions.get(record_id)
         if resume and is_successful_prediction(existing):
             stats["reused_success_count"] += 1
+            stats["resume_reused_success_count"] += 1
             stats["skipped_by_resume_count"] += 1
             predictions_by_id[record_id] = existing
             if progress:
@@ -196,6 +234,12 @@ def evaluate_llm_records_resumable(
             schema_version=schema_version,
         )
         predictions_by_id[record_id] = prediction
+        if prediction.get("cache_hit", False) and prediction.get("error") is None:
+            stats["reused_success_count"] += 1
+            stats["cache_reused_success_count"] += 1
+        elif use_cache and not refresh_cache and cache is not None:
+            stats["cache_miss_count"] += 1
+
         if not prediction.get("cache_hit", False):
             stats["api_calls_attempted"] += 1
             stats["actual_api_call_count"] = stats["api_calls_attempted"]
@@ -463,6 +507,7 @@ def build_report(
         records,
         predictions,
         output_path=None,
+        cache_usage=cache_usage,
     )
     merged_run_metadata = {**default_run_metadata, **(run_metadata or {})}
     merged_run_metadata["actual_api_call_count"] = int(
@@ -473,7 +518,10 @@ def build_report(
         or 0
     )
     merged_run_metadata["api_calls_attempted"] = merged_run_metadata["actual_api_call_count"]
-    merged_run_metadata["cache_hit_count"] = overall_metrics["cache_hit_count"]
+    if predictions:
+        merged_run_metadata["cache_hit_count"] = overall_metrics["cache_hit_count"]
+    else:
+        merged_run_metadata["cache_hit_count"] = int(merged_run_metadata.get("cache_hit_count", 0) or 0)
     merged_run_metadata["failed_predictions"] = overall_metrics["failed_predictions"]
     metadata = {
         "experiment_name": experiment_name_for_prompt_version(prompt_version),
@@ -1086,18 +1134,35 @@ def default_report_run_metadata(
     predictions: list[dict[str, Any]],
     *,
     output_path: str | None,
+    cache_usage: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    cache_enabled = bool((cache_usage or {}).get("use_cache")) and not bool(
+        (cache_usage or {}).get("refresh_cache")
+    )
+    successful_cache_hits = sum(
+        1
+        for row in predictions
+        if row.get("error") is None and bool(row.get("cache_hit", False))
+    )
+    cache_misses = (
+        sum(1 for row in predictions if not bool(row.get("cache_hit", False)))
+        if cache_enabled
+        else 0
+    )
     return {
         "resume_enabled": False,
         "offset": 0,
         "requested_limit": len(predictions),
         "selected_count": len(predictions),
-        "expected_api_call_count": len(predictions),
+        "expected_api_call_count": cache_misses if cache_enabled else len(predictions),
         "actual_api_call_count": 0,
         "api_calls_attempted": 0,
-        "cache_hit_count": 0,
-        "reused_success_count": 0,
-        "retry_candidate_count": len(predictions),
+        "cache_hit_count": successful_cache_hits,
+        "cache_miss_count": cache_misses,
+        "reused_success_count": successful_cache_hits,
+        "resume_reused_success_count": 0,
+        "cache_reused_success_count": successful_cache_hits,
+        "retry_candidate_count": 0,
         "retried_failure_count": 0,
         "skipped_by_resume_count": 0,
         "failed_predictions": sum(1 for row in predictions if row.get("error") is not None),
@@ -1260,13 +1325,20 @@ def build_dry_run_report(
         for record in selected
         if is_successful_prediction(existing_predictions.get(record["id"]))
     )
-    retry_candidate_count = len(selected) - reusable_success_count
+    records_requiring_evaluation = [
+        record
+        for record in selected
+        if not is_successful_prediction(existing_predictions.get(record["id"]))
+    ]
+    retry_candidate_count = sum(
+        1
+        for record in selected
+        if resume
+        and existing_predictions.get(record["id"]) is not None
+        and not is_successful_prediction(existing_predictions.get(record["id"]))
+    )
     expected_api_call_count = estimated_call_count(
-        [
-            record
-            for record in selected
-            if not is_successful_prediction(existing_predictions.get(record["id"]))
-        ],
+        records_requiring_evaluation,
         model,
         use_cache,
         refresh_cache,
@@ -1274,7 +1346,17 @@ def build_dry_run_report(
         schema_version,
         cache=JsonlLLMCache(cache_path) if (use_cache or refresh_cache) else None,
     )
-    expected_cache_hit_count = retry_candidate_count - expected_api_call_count
+    expected_cache_hit_count = (
+        len(records_requiring_evaluation) - expected_api_call_count
+        if use_cache and not refresh_cache
+        else 0
+    )
+    cache_miss_count = (
+        len(records_requiring_evaluation) - expected_cache_hit_count
+        if use_cache and not refresh_cache
+        else 0
+    )
+    reused_success_count = reusable_success_count + expected_cache_hit_count
     dry_run_info = {
         "actual_api_calls_performed": 0,
         "actual_api_call_count": 0,
@@ -1284,8 +1366,11 @@ def build_dry_run_report(
         "selected_count": len(selected),
         "existing_output_found": bool(existing_predictions),
         "reusable_success_count": reusable_success_count,
-        "reused_success_count": reusable_success_count,
+        "reused_success_count": reused_success_count,
+        "resume_reused_success_count": reusable_success_count,
+        "cache_reused_success_count": expected_cache_hit_count,
         "retry_candidate_count": retry_candidate_count,
+        "cache_miss_count": cache_miss_count,
         "cache_hit_count": expected_cache_hit_count,
         "prompt_version": prompt_version,
         "schema_version": schema_version,
@@ -1309,13 +1394,16 @@ def build_dry_run_report(
         "dataset_total": len(records),
         "selected_count": len(selected),
         "expected_api_call_count": expected_api_call_count,
-        "reused_success_count": reusable_success_count,
+        "reused_success_count": reused_success_count,
+        "resume_reused_success_count": reusable_success_count,
+        "cache_reused_success_count": expected_cache_hit_count,
         "retry_candidate_count": retry_candidate_count,
         "retried_failure_count": retry_candidate_count,
         "skipped_by_resume_count": reusable_success_count,
         "api_calls_attempted": 0,
         "actual_api_call_count": 0,
         "cache_hit_count": expected_cache_hit_count,
+        "cache_miss_count": cache_miss_count,
         "failed_predictions": 0,
         "stopped_early": False,
         "stop_reason": None,
@@ -1358,8 +1446,32 @@ def estimated_call_count(
     return sum(
         1
         for record in records
-        if cache.get(build_cache_key(record["text"], model, prompt_version, schema_version)) is None
+        if not has_compatible_cached_success(
+            record,
+            model,
+            prompt_version,
+            schema_version,
+            cache,
+        )
     )
+
+
+def has_compatible_cached_success(
+    record: dict[str, Any],
+    model: str,
+    prompt_version: str,
+    schema_version: str,
+    cache: JsonlLLMCache,
+) -> bool:
+    cached = cache.get(build_cache_key(record["text"], model, prompt_version, schema_version))
+    if cached is None:
+        return False
+    raw_text = cached.get("raw_text", "")
+    try:
+        validate_llm_result(raw_text, record["text"], schema_version)
+    except Exception:
+        return False
+    return True
 
 
 def cache_usage_payload(
@@ -1434,6 +1546,7 @@ def format_console_summary(report: dict[str, Any], output_path: Path | None) -> 
         f"- expected_api_call_count: {metadata['expected_api_call_count']}",
         f"- actual_api_call_count: {metadata['actual_api_call_count']}",
         f"- cache_hit_count: {metadata['cache_hit_count']}",
+        f"- cache_miss_count: {metadata['cache_miss_count']}",
         f"- reused_success_count: {metadata['reused_success_count']}",
         f"- retry_candidate_count: {metadata['retry_candidate_count']}",
         f"- evaluated_count: {metadata['evaluated_count']}",

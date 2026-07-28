@@ -561,24 +561,29 @@ def analyze_with_cache(
         cached = cache.get(cache_key)
         if cached is not None:
             raw_text = cached.get("raw_text", "")
-            result = validate_llm_result(raw_text, review_text, schema_version)
-            return LLMCallResult(
-                result=result,
-                latency_ms=float(cached.get("latency_ms", 0.0)),
-                token_usage=cached.get("token_usage"),
-                cache_hit=True,
-                model=adapter.config.model,
-                prompt_version=prompt_version,
-                schema_version=schema_version,
-                raw_text=raw_text,
-                raw_payload=extract_json_payload(raw_text),
-                provider_structured_output_used=bool(
-                    cached.get("provider_structured_output_used", False)
-                ),
-                provider_fallback_used=bool(cached.get("provider_fallback_used", False)),
-                provider_host=adapter.config.provider_host,
-                actual_model_if_available=_resolved_model_of(cached),
-            )
+            try:
+                result = validate_llm_result(raw_text, review_text, schema_version)
+                raw_payload = extract_json_payload(raw_text)
+            except (json.JSONDecodeError, ValidationError, ValueError):
+                result = None
+            if result is not None:
+                return LLMCallResult(
+                    result=result,
+                    latency_ms=float(cached.get("latency_ms", 0.0)),
+                    token_usage=cached.get("token_usage"),
+                    cache_hit=True,
+                    model=adapter.config.model,
+                    prompt_version=prompt_version,
+                    schema_version=schema_version,
+                    raw_text=raw_text,
+                    raw_payload=raw_payload,
+                    provider_structured_output_used=bool(
+                        cached.get("provider_structured_output_used", False)
+                    ),
+                    provider_fallback_used=bool(cached.get("provider_fallback_used", False)),
+                    provider_host=adapter.config.provider_host,
+                    actual_model_if_available=_resolved_model_of(cached),
+                )
 
     result = adapter.analyze(review_text)
     if (use_cache or refresh_cache) and cache is not None and result.raw_text is not None:
