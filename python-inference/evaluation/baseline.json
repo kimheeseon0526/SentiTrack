@@ -1,0 +1,20 @@
+{
+  "_comment": "CI regression baseline. Compared against fresh runs of evaluate_predict_endpoint.py and evaluate_clause_normalization.py by scripts/check_regression.py. Update manually and deliberately -- see README.md 'CI 회귀 검증 baseline 업데이트 정책'.",
+  "generated_at": "2026-08-02",
+  "generated_by": "scripts/evaluate_predict_endpoint.py + scripts/evaluate_clause_normalization.py, GEMINI_API_KEY unset (agent path skipped, KoELECTRA-only)",
+  "model_name": "jaehyeong/koelectra-base-v3-generalized-sentiment-analysis",
+  "model_revision": "370f325ce11aabd837b89bfb3ffdc26fde354689",
+  "predict_endpoint": {
+    "overall_accuracy_4class": 0.6,
+    "positive_negative_accuracy": 1.0
+  },
+  "clause_normalization": {
+    "active_strategy": "SIMPLE_DECLARATIVE",
+    "_note_on_regression_vs_raw_clause_split_count": "This is 1, not 0, at baseline: evaluate_clause_normalization.py compares strategies independently of main.py's RAW-override safety net (experiments/clause_sentiment.py), so it still shows the known eval-030-style case as a regression against RAW. The check only fails if this number goes UP from 1, not for being nonzero.",
+    "positive_negative_accuracy": 1.0,
+    "mixed_recall_including_policy_review": 0.3,
+    "false_mixed_count": 0,
+    "regression_count": 0,
+    "regression_vs_raw_clause_split_count": 1
+  }
+}

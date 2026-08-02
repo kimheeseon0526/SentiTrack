@@ -9,6 +9,7 @@
 - 이메일 인증 기반 회원가입/로그인 (JWT)
 - 로그인 사용자의 리뷰 아카이브 — 선호/비선호 향 카테고리 통계
 - MLflow를 통한 추론 요청 로깅 (모델명, confidence, latency)
+- (옵트인) confidence 70% 미만 저신뢰 리뷰는 Gemini API(`gemini-2.5-flash`)로 재분류를 시도 — `GEMINI_API_KEY`가 없으면 자동으로 건너뛰고 기존 KoELECTRA 라벨만 사용
 
 ## 기술 스택과 서비스 구조
 
@@ -39,6 +40,9 @@ cd SentiTrack
 # gateway/.env 파일을 직접 작성 (.env는 git에서 제외됨)
 # 필요한 변수: JWT_SECRET, RESEND_API_KEY, RESEND_FROM_ADDRESS
 
+# (옵트인) 저신뢰 리뷰 재분류 에이전트를 쓰려면 프로젝트 루트에 .env 파일을 만들고
+# GEMINI_API_KEY=... 를 추가 (미설정 시 기본값은 빈 문자열이며 에이전트 경로는 자동 skip)
+
 docker compose up --build
 ```
 
@@ -48,6 +52,15 @@ docker compose up --build
 - DB: `localhost:3307` (MySQL, 로컬 전용 자격증명)
 
 운영 배포는 `docker-compose.prod.yml` + `.github/workflows/deploy.yml`(OCI 서버로 SSH 배포)로 자동화되어 있다.
+
+## CI — 평가 하네스
+
+두 워크플로로 분리되어 있다.
+
+- **`.github/workflows/eval-harness.yml`** — `python-inference/**` 변경이 있는 push(main)/PR마다 자동 실행. `GEMINI_API_KEY`를 절대 주입하지 않아 에이전트 경로는 항상 skip되고, KoELECTRA 단독 결정론적 결과만 검증한다. `scripts/evaluate_clause_normalization.py` + `scripts/evaluate_predict_endpoint.py`를 실행한 뒤 `scripts/check_regression.py`로 `python-inference/evaluation/baseline.json`과 비교해 정확도 하락·회귀 증가 시 실패(exit 1)한다.
+- **`.github/workflows/eval-harness-agent.yml`** — `workflow_dispatch`(수동 실행)만. GitHub Secrets의 `GEMINI_API_KEY`를 주입해 에이전트를 포함한 전체 평가를 실행하고, `agent_invoked_count`/`agent_correction_count`/`agent_regression_count`를 Job Summary에 출력한다. Gemini 응답은 매 실행마다 달라질 수 있어 baseline과 비교해 빌드를 실패시키지 않는다(순수 리포트용).
+
+**`evaluation/baseline.json` 갱신 정책**: 이 파일은 CI가 비교하는 회귀 기준선이며, 의도적인 개선(예: 정규화 규칙 추가, 새 clause 패턴 대응)으로 수치가 실제로 좋아졌을 때만 담당자가 `scripts/evaluate_predict_endpoint.py` + `scripts/evaluate_clause_normalization.py`를 재실행해 새 수치를 직접 확인한 뒤 수동으로 갱신한다 — CI가 자동으로 덮어쓰지 않는다.
 
 ## 운영 주소
 
@@ -102,6 +115,7 @@ LLM structured output 경로는 2026-07-28에 `google/gemma-4-26b-a4b-it:free` �
 - **DB 계정 정합성**: 운영 DB의 root 계정 비밀번호와 `.env`의 `DB_PASSWORD`가 불일치한다 (앱 계정은 정상 동작하며 마이그레이션 수행에는 지장 없음).
 - **기존 데이터 미재채점**: 버그 수정 이전에 저장된 리뷰(예: id=2)는 재분석하지 않아 여전히 이전 라벨로 남아있다.
 - **MIXED confidence_score**: 절별 확신도가 아니라 원문 전체(baseline) 확신도를 재사용한다.
+- **저신뢰 리뷰 재분류 에이전트**: Gemini API(`gemini-2.5-flash`, 구조화 출력)로 실제 연동 완료. 40건 평가셋 실측: 저신뢰 9건 중 5건 성공 응답(4건은 재시도 후에도 실패해 안전하게 KoELECTRA 라벨로 폴백), correction 2건 / regression 0건, 정확도 0.60 → 0.65. 이전에 쓰던 Anthropic(Claude) 구현은 `python-inference/agent/anthropic_agent_runner.py`에 완전히 동작하는 상태로 보존(현재는 비활성, 향후 provider 비교용).
 - 보안/운영 점검에서 발견된 나머지 항목은 [`DEPLOYMENT_FIXES.md`](DEPLOYMENT_FIXES.md) 체크리스트로 별도 관리한다.
 
 ## 상세 문서

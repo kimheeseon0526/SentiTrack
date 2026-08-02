@@ -27,7 +27,8 @@ def client_with_model(mock_pipeline):
     with patch("main.mlflow.start_run"), \
          patch("main.mlflow.log_param"), \
          patch("main.mlflow.log_metric") as mock_log_metric, \
-         patch("main.mlflow.set_tag"):
+         patch("main.mlflow.set_tag"), \
+         patch("main.mlflow.log_dict"):
         with TestClient(main.app) as test_client:
             test_client.mock_log_metric = mock_log_metric
             yield test_client

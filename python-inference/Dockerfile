@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY main.py ./
 COPY experiments ./experiments
+COPY agent ./agent
 
 RUN mkdir -p /app/mlruns
 

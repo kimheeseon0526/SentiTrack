@@ -9,8 +9,10 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from transformers import pipeline
 
+from agent.agent_runner import run_agent
+from agent.schema import ReviewInput
 from experiments.clause_normalization import SIMPLE_DECLARATIVE, normalize_clause
-from experiments.clause_sentiment import analyze_clause_sentiment
+from experiments.clause_sentiment import DEFAULT_CONFIDENCE_THRESHOLD, analyze_clause_sentiment
 
 MODEL_NAME = "jaehyeong/koelectra-base-v3-generalized-sentiment-analysis"
 MODEL_REVISION = "370f325ce11aabd837b89bfb3ffdc26fde354689"
@@ -52,8 +54,11 @@ class PredictRequest(BaseModel):
 class PredictResponse(BaseModel):
     label: str
     score: float
+    is_low_confidence: bool
     model_version: str
     latency_ms: float
+    agent_label: str | None = None
+    agent_reasoning: str | None = None
 
 
 @app.get("/health")
@@ -88,6 +93,24 @@ def predict(request: PredictRequest):
     normalized_label = analysis["experimental_label"]
     # MIXED일 때도 baseline_confidence를 그대로 씀: 원문 전체를 단일 라벨로 봤을 때의 확신도이며, MIXED 판정 자체나 clause별 확신도가 아님.
     confidence_score = float(analysis["baseline_confidence"])
+    # 경로(단일 라벨/MIXED)와 무관하게 응답에 실리는 confidence_score 하나만 기준으로 일관 계산.
+    is_low_confidence = confidence_score < DEFAULT_CONFIDENCE_THRESHOLD
+
+    agent_label = None
+    agent_reasoning = None
+    agent_invoked = False
+    if is_low_confidence:
+        agent_decision = run_agent(
+            ReviewInput(
+                text=request.text,
+                koelectra_label=normalized_label,
+                koelectra_confidence=confidence_score,
+            )
+        )
+        agent_invoked = agent_decision is not None
+        if agent_decision is not None:
+            agent_label = agent_decision.label
+            agent_reasoning = agent_decision.reasoning
 
     with mlflow.start_run():
         mlflow.log_param("model_name", MODEL_NAME)
@@ -96,10 +119,24 @@ def predict(request: PredictRequest):
         mlflow.log_metric("latency_ms", latency_ms)
         mlflow.set_tag("predicted_label", normalized_label)
         mlflow.set_tag("contrast_detected", analysis["contrast_detected"])
+        mlflow.set_tag("is_low_confidence", is_low_confidence)
+        mlflow.set_tag("agent_invoked", agent_invoked)
+        if agent_label is not None:
+            mlflow.set_tag("agent_label", agent_label)
+            mlflow.log_param("agent_reasoning", agent_reasoning)
+        if analysis["clauses"]:
+            raw_override_applied = any(
+                clause.get("prediction_source") == "RAW_OVERRIDE" for clause in analysis["clauses"]
+            )
+            mlflow.set_tag("raw_override_applied", raw_override_applied)
+            mlflow.log_dict(analysis["clauses"], "clause_predictions.json")
 
     return PredictResponse(
         label=normalized_label,
         score=confidence_score,
+        is_low_confidence=is_low_confidence,
         model_version=MODEL_NAME,
         latency_ms=latency_ms,
+        agent_label=agent_label,
+        agent_reasoning=agent_reasoning,
     )

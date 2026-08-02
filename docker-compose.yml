@@ -2,6 +2,9 @@ services:
   inference:
     build: ./python-inference
     container_name: sentitrack-inference
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     expose:
       - "8000"
     volumes:

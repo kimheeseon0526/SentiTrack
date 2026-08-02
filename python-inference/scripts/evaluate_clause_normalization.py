@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
 import main  # noqa: E402
 from evaluate_sentiment_baseline import DEFAULT_DATASET_PATH, load_dataset, make_pipeline_predictor  # noqa: E402
-from experiments.clause_normalization import STRATEGIES, normalize_clause  # noqa: E402
+from experiments.clause_normalization import RAW, STRATEGIES, normalize_clause  # noqa: E402
 from experiments.clause_sentiment import (  # noqa: E402
     DEFAULT_CONFIDENCE_THRESHOLD,
     STANDALONE_CONNECTORS,
@@ -95,6 +95,14 @@ def evaluate_normalization_experiment(
             )
             for strategy in STRATEGIES
         },
+        "regressions_vs_raw_clause_split": {
+            strategy: summarize_cases(
+                row
+                for row in predictions
+                if row["strategy_results"][strategy]["regression_vs_raw_clause_split"]
+            )
+            for strategy in STRATEGIES
+        },
         "false_mixed_cases": {
             strategy: summarize_cases(
                 row for row in predictions if row["strategy_results"][strategy]["false_mixed"]
@@ -143,6 +151,7 @@ def evaluate_record(record: dict[str, Any], predictor, confidence_threshold: flo
             predictor,
             confidence_threshold,
         )
+    apply_regression_vs_raw_clause_split(strategy_results)
 
     return {
         "id": record["id"],
@@ -266,9 +275,31 @@ def result_payload(
         "fallback_reason": fallback_reason,
         "improvement": experimental_match is True and baseline_match is False,
         "regression": experimental_match is False and baseline_match is True,
+        # RAW(정규화 없이 절 분리만 한) 결과 대비 회귀인지는 모든 전략이 채점된 후
+        # apply_regression_vs_raw_clause_split()에서 채워짐 (기본값 False).
+        "regression_vs_raw_clause_split": False,
         "false_mixed": experimental_label == "MIXED" and gold_label != "MIXED",
         "experimental_match": experimental_match,
     }
+
+
+def apply_regression_vs_raw_clause_split(strategy_results: dict[str, dict[str, Any]]) -> None:
+    """Flag cases where RAW (no normalization, clause split only) got the gold label
+    right but a normalization strategy turned it wrong. The whole-text baseline_label
+    comparison (`regression`) can't see this: baseline_label is often already wrong for
+    contrastive/mixed reviews, so a normalization-induced regression against a *correct*
+    RAW clause split silently passes as `regression_count == 0`.
+    """
+    raw_result = strategy_results.get(RAW)
+    if raw_result is None:
+        return
+    raw_was_correct = raw_result["experimental_match"] is True
+    for strategy, result in strategy_results.items():
+        if strategy == RAW:
+            continue
+        result["regression_vs_raw_clause_split"] = (
+            raw_was_correct and result["experimental_match"] is False
+        )
 
 
 def prediction_payload(prediction: dict[str, Any]) -> dict[str, Any]:
@@ -334,6 +365,11 @@ def summarize_strategy(predictions: list[dict[str, Any]], strategy: str) -> dict
     regression_rows = [
         row for row in predictions if row["strategy_results"][strategy]["regression"]
     ]
+    regression_vs_raw_rows = [
+        row
+        for row in predictions
+        if row["strategy_results"][strategy]["regression_vs_raw_clause_split"]
+    ]
     improvement_rows = [
         row for row in predictions if row["strategy_results"][strategy]["improvement"]
     ]
@@ -369,6 +405,7 @@ def summarize_strategy(predictions: list[dict[str, Any]], strategy: str) -> dict
         "mixed_contrast_recall": recall_for_mixed(mixed_contrast_rows, strategy),
         "false_mixed_count": len(false_mixed_rows),
         "regression_count": len(regression_rows),
+        "regression_vs_raw_clause_split_count": len(regression_vs_raw_rows),
         "improvement_count": len(improvement_rows),
         "clause_split_count": sum(1 for row in predictions if row["contrast_detected"]),
         "normalization_applied_count": clause_stats["normalization_applied_count"],
@@ -448,6 +485,7 @@ def compare_strategies(
             "positive_negative_accuracy_at_least_0_95": summary["positive_negative_accuracy"] >= 0.95,
             "positive_negative_regression_at_most_1": summary["regression_count"] <= 1,
             "false_mixed_at_most_1": summary["false_mixed_count"] <= 1,
+            "no_regression_vs_raw_clause_split": summary["regression_vs_raw_clause_split_count"] == 0,
             "mixed_contrast_recall_at_least_0_75": summary["mixed_contrast_recall"] >= 0.75,
             "representative_sentence_is_mixed": representative_result.get("final_label") == "MIXED",
             "tests_passed": "SEE_EXECUTION_LOG",
@@ -651,6 +689,7 @@ def format_console_summary(report: dict[str, Any], output_path: Path | None) -> 
             f"mixed_precision={summary['mixed_precision']:.4f}, "
             f"false_mixed={summary['false_mixed_count']}, "
             f"regression={summary['regression_count']}, "
+            f"regression_vs_raw_clause_split={summary['regression_vs_raw_clause_split_count']}, "
             f"improvement={summary['improvement_count']}"
         )
     selected = report["strategy_comparison"]["selected_strategy"]

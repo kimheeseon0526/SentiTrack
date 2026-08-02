@@ -10,6 +10,10 @@ DEFAULT_CONFIDENCE_THRESHOLD = 0.7
 ANALYSIS_METHOD = "CLAUSE_HYBRID"
 MIN_CLAUSE_LENGTH = 4
 
+PREDICTION_SOURCE_RAW_OVERRIDE = "RAW_OVERRIDE"
+PREDICTION_SOURCE_NORMALIZED = "NORMALIZED"
+PREDICTION_SOURCE_NO_NORMALIZATION = "NO_NORMALIZATION"
+
 STANDALONE_CONNECTORS = ("하지만", "그러나", "그런데", "근데", "다만", "반면", "반면에")
 ENDING_CONNECTORS = ("지만", "는데", "은데", "인데", "ㄴ데")
 
@@ -85,6 +89,29 @@ def normalize_prediction(prediction: dict[str, Any]) -> dict[str, Any]:
         "confidence": float(confidence),
         "raw_label": prediction.get("raw_label"),
     }
+
+
+def _select_clause_prediction(
+    raw_text_prediction: dict[str, Any],
+    normalized_prediction: dict[str, Any],
+    normalization_applied: bool,
+    confidence_threshold: float,
+) -> tuple[dict[str, Any], str]:
+    """Prefer the raw (un-normalized) clause prediction when normalization flips the
+    label and the raw prediction was itself confident. Suffix normalization (e.g.
+    "좋아했지만" -> "좋아했다.") can strip the contrastive ending the model relied on
+    to read a truncated clause as negative, silently turning a confident NEGATIVE into
+    a weak POSITIVE and collapsing a real MIXED case into a false single-label result.
+    """
+    if not normalization_applied:
+        return normalized_prediction, PREDICTION_SOURCE_NO_NORMALIZATION
+
+    labels_disagree = raw_text_prediction["label"] != normalized_prediction["label"]
+    raw_is_confident = raw_text_prediction["confidence"] >= confidence_threshold
+    if labels_disagree and raw_is_confident:
+        return raw_text_prediction, PREDICTION_SOURCE_RAW_OVERRIDE
+
+    return normalized_prediction, PREDICTION_SOURCE_NORMALIZED
 
 
 def combine_clause_predictions(
@@ -168,7 +195,20 @@ def analyze_clause_sentiment(
         clause_predictions = []
         for clause in raw_clauses:
             normalized_text = clause_normalizer(clause) if clause_normalizer is not None else clause
-            prediction = normalize_prediction(predictor(normalized_text))
+            normalization_applied = clause_normalizer is not None and normalized_text != clause
+
+            normalized_prediction = normalize_prediction(predictor(normalized_text))
+            raw_text_prediction = (
+                normalize_prediction(predictor(clause)) if normalization_applied else normalized_prediction
+            )
+
+            prediction, prediction_source = _select_clause_prediction(
+                raw_text_prediction,
+                normalized_prediction,
+                normalization_applied,
+                confidence_threshold,
+            )
+
             clause_predictions.append(
                 {
                     "text": clause,
@@ -176,6 +216,15 @@ def analyze_clause_sentiment(
                     "label": prediction["label"],
                     "confidence": prediction["confidence"],
                     "raw_label": prediction.get("raw_label"),
+                    "raw_text_prediction": {
+                        "label": raw_text_prediction["label"],
+                        "confidence": raw_text_prediction["confidence"],
+                    },
+                    "normalized_text_prediction": {
+                        "label": normalized_prediction["label"],
+                        "confidence": normalized_prediction["confidence"],
+                    },
+                    "prediction_source": prediction_source,
                 }
             )
 

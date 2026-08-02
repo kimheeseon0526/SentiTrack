@@ -1,0 +1,45 @@
+name: Evaluation Harness (Agent, manual)
+
+# Manual-only: exercises the Gemini re-analysis agent against the full 40-item eval
+# set. Costs real Gemini API quota, so it never runs on push/PR -- workflow_dispatch
+# only. Reports agent_invoked/correction/regression counts as a Job Summary; does not
+# gate the build, since the agent's live output is not deterministic run-to-run.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  agent-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: python-inference/requirements.txt
+
+      - name: Cache KoELECTRA model weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: huggingface-koelectra-370f325c
+
+      - name: Install dependencies
+        working-directory: python-inference
+        run: pip install -r requirements.txt
+
+      - name: Run /predict endpoint evaluation (agent included)
+        working-directory: python-inference
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        # Free-tier rate limit throttling (GEMINI_RATE_LIMIT_DELAY_SECONDS in the
+        # script) applies automatically once GEMINI_API_KEY is set.
+        run: python scripts/evaluate_predict_endpoint.py
+
+      - name: Summarize agent intervention results
+        working-directory: python-inference
+        run: python scripts/summarize_agent_run.py

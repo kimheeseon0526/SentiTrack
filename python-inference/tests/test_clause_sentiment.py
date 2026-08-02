@@ -201,6 +201,7 @@ def test_clause_normalizer_applies_to_clauses_not_baseline():
         mapping = {
             text: ("NEGATIVE", 0.95),
             normalized_first: ("POSITIVE", 0.9),
+            clauses[0]: ("POSITIVE", 0.85),
             clauses[1]: ("NEGATIVE", 0.92),
         }
         label, confidence = mapping[input_text]
@@ -208,11 +209,15 @@ def test_clause_normalizer_applies_to_clauses_not_baseline():
 
     result = analyze_clause_sentiment(text, predictor, clause_normalizer=_simple_declarative_normalizer)
 
-    assert calls == [text, normalized_first, clauses[1]]
+    assert calls == [text, normalized_first, clauses[0], clauses[1]]
     assert result["experimental_label"] == "MIXED"
     assert result["clauses"][0]["normalized_text"] == normalized_first
     assert result["clauses"][0]["text"] == clauses[0]
     assert result["clauses"][1]["normalized_text"] == clauses[1]
+    assert result["clauses"][0]["prediction_source"] == "NORMALIZED"
+    assert result["clauses"][0]["raw_text_prediction"] == {"label": "POSITIVE", "confidence": 0.85}
+    assert result["clauses"][0]["normalized_text_prediction"] == {"label": "POSITIVE", "confidence": 0.9}
+    assert result["clauses"][1]["prediction_source"] == "NO_NORMALIZATION"
 
 
 def test_no_clause_normalizer_keeps_existing_behavior():
@@ -231,3 +236,62 @@ def test_no_clause_normalizer_keeps_existing_behavior():
     assert result["experimental_label"] == "MIXED"
     assert result["clauses"][0]["normalized_text"] is None
     assert result["clauses"][1]["normalized_text"] is None
+    assert result["clauses"][0]["prediction_source"] == "NO_NORMALIZATION"
+    assert result["clauses"][1]["prediction_source"] == "NO_NORMALIZATION"
+
+
+def test_raw_override_restores_mixed_when_normalization_flips_confident_clause():
+    """Regression test for the eval-030 pattern: SIMPLE_DECLARATIVE normalizes
+    "선물 받은 사람은 좋아했지만" -> "선물 받은 사람은 좋아했다.", which flips the clause's
+    model label from a confident NEGATIVE (0.92) to a weak POSITIVE (0.59). Without the
+    RAW/normalized safety net this silently turns a real MIXED review into a false
+    POSITIVE. Numbers mirror the actual koelectra output recorded in
+    evaluation/clause_normalization_report.json for this exact sentence.
+    """
+    text = "선물 받은 사람은 좋아했지만 저는 향이 강하게 느껴졌어요."
+    clauses = split_contrast_clauses(text)
+    normalized_first = _simple_declarative_normalizer(clauses[0])
+    assert normalized_first == "선물 받은 사람은 좋아했다."
+
+    def predictor(input_text):
+        mapping = {
+            text: ("POSITIVE", 0.5069),
+            normalized_first: ("POSITIVE", 0.5886),
+            clauses[0]: ("NEGATIVE", 0.9206),
+            clauses[1]: ("POSITIVE", 0.9199),
+        }
+        label, confidence = mapping[input_text]
+        return {"normalized_label": label, "score": confidence, "raw_label": "1" if label == "POSITIVE" else "0"}
+
+    result = analyze_clause_sentiment(text, predictor, clause_normalizer=_simple_declarative_normalizer)
+
+    assert result["clauses"][0]["prediction_source"] == "RAW_OVERRIDE"
+    assert result["clauses"][0]["label"] == "NEGATIVE"
+    assert result["clauses"][0]["confidence"] == 0.9206
+    assert result["experimental_label"] == "MIXED"
+
+
+def test_raw_override_not_applied_when_raw_confidence_below_threshold():
+    """The safety net must not fire on a weak raw disagreement -- that would just
+    trade one unreliable signal for another. Below the confidence threshold, the
+    normalized prediction is kept."""
+    text = "향은 좋았지만 지속력이 별로예요."
+    clauses = split_contrast_clauses(text)
+    normalized_first = _simple_declarative_normalizer(clauses[0])
+    assert normalized_first == "향은 좋았다."
+
+    def predictor(input_text):
+        mapping = {
+            text: ("NEGATIVE", 0.96),
+            normalized_first: ("POSITIVE", 0.85),
+            clauses[0]: ("NEGATIVE", 0.65),
+            clauses[1]: ("NEGATIVE", 0.9),
+        }
+        label, confidence = mapping[input_text]
+        return {"normalized_label": label, "score": confidence, "raw_label": "1" if label == "POSITIVE" else "0"}
+
+    result = analyze_clause_sentiment(text, predictor, clause_normalizer=_simple_declarative_normalizer)
+
+    assert result["clauses"][0]["prediction_source"] == "NORMALIZED"
+    assert result["clauses"][0]["label"] == "POSITIVE"
+    assert result["experimental_label"] == "MIXED"

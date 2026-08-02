@@ -34,3 +34,4 @@ logs/
 # Misc
 .DS_Store
 python-inference/evaluation/*_report.json
+.claude/

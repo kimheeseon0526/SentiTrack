@@ -2,6 +2,120 @@
 
 ---
 
+## 2026-08-02
+
+### 변경 사항 (저신뢰 리뷰 재분석 에이전트 통합 - 1단계)
+
+- `python-inference/agent/` — 신규 디렉토리
+  - `schema.py` — `ReviewInput`(text/koelectra_label/koelectra_confidence), `AgentDecision`(label: POSITIVE\|NEGATIVE\|MIXED, reasoning) Pydantic 모델 신규 정의
+  - `agent_runner.py` — `run_agent()` 신규 정의. Anthropic Messages API를 `classify_sentiment` tool을 `tool_choice`로 강제해 구조화된 라벨/근거를 받는 단일 호출로 사용(멀티턴 tool-use 루프 아님 — 분류 1건짜리 결정이라 그럴 필요가 없음). 모델은 `claude-opus-5` 고정. `ANTHROPIC_API_KEY`가 환경변수에 없으면 클라이언트 생성 자체를 시도하지 않고 즉시 `None` 반환(서버가 죽지 않도록). 재시도는 Anthropic SDK 내장 `max_retries=3`(지수 백오프 포함)에 위임 — 별도 재시도 루프를 직접 구현하지 않음. API 예외, 응답에 `tool_use` 블록이 없는 경우, `AgentDecision` 검증 실패 등 모든 실패 경로에서 예외를 던지지 않고 `None`을 반환해 호출부가 기존 라벨로 안전하게 폴백하도록 함
+- `python-inference/main.py` — `PredictResponse`에 `agent_label`/`agent_reasoning`(둘 다 `str | None = None`) 필드 추가. 기존 필드(`label`/`score`/`is_low_confidence`/`model_version`/`latency_ms`)는 값과 의미 모두 무변경. `predict()`가 `is_low_confidence=True`일 때만 `run_agent()`를 호출하고, 성공 시 `agent_label`/`agent_reasoning`을 응답에 별도 필드로 추가(기존 `label`은 그대로 유지, 에이전트 결과로 덮어쓰지 않음). MLflow에 `agent_invoked`/`agent_label`/`agent_reasoning`(성공 시) 태그·파라미터 추가
+- `python-inference/Dockerfile` — `COPY agent ./agent` 추가. 이전에 `experiments/`를 빠뜨려 배포 시 `ModuleNotFoundError`로 컨테이너가 죽었던 것과 동일한 실수를 이번에 미리 방지(같은 실수를 반복하지 않기 위해 확인 후 추가)
+- `python-inference/requirements.txt` — `anthropic==0.120.2` 추가
+- `python-inference/tests/test_agent_runner.py` — 신규 파일. API 키 없을 때 skip, mock tool_use 응답 파싱, 강제 tool_choice/모델 확인, API 예외 시 `None` 반환, `tool_use` 블록 없을 때 `None` 반환, 잘못된 라벨 값일 때 `None` 반환 등 7개 테스트
+- `python-inference/tests/test_main.py` — 저신뢰 + API 키 없음(안전 skip), 저신뢰 + 에이전트 호출 성공(응답 필드 확인, 기존 필드 불변 확인), 고신뢰일 때 에이전트 미호출(`run_agent` 호출 안 됨 확인), 에이전트 실패 시 기존 라벨 폴백 등 4개 테스트 추가. 기존 `is_low_confidence` 관련 테스트에도 `ANTHROPIC_API_KEY` 부재를 명시적으로 monkeypatch해 환경에 실제 키가 있고 없고에 관계없이 항상 같은 결과가 나오도록 보강
+- `python-inference/scripts/evaluate_predict_endpoint.py` — 각 예측 행에 `agent_invoked`/`agent_label`/`agent_reasoning`/`effective_label`(에이전트 라벨이 있으면 그것, 없으면 기존 koelectra 라벨)/`effective_is_correct` 필드 추가. 리포트에 `agent` 블록 신설: `agent_invoked_count`, `agent_correction_count`/`agent_regression_count`(에이전트 개입으로 정답이 바뀐/틀려진 건수와 사례), `effective_overall_accuracy_4class`/`effective_positive_negative_accuracy`(에이전트 반영 시 정확도), `accuracy_delta_4class`(기존 대비 변화량). `metadata.anthropic_api_key_configured`로 이번 실행이 실제 에이전트 호출을 포함했는지 명시
+- 전체 테스트: `186 passed`(기존 175 + 신규 11)
+
+### 실행 결과 및 남은 제약
+
+- 이 환경(로컬 개발/평가 세션)에는 `ANTHROPIC_API_KEY`가 설정돼 있지 않음 — `scripts/evaluate_predict_endpoint.py` 실행 결과 `anthropic_api_key_configured: false`, `agent_invoked_count: 0`으로 정직하게 기록됨(가짜 수치로 채우지 않음). 저신뢰 리뷰는 40건 중 9건(`low_confidence_count: 9`)으로 확인 — 에이전트 자격 증명이 준비되면 이 스크립트를 그대로 재실행해 실제 개입 전/후 정확도를 비교할 수 있음
+- `/predict` 응답 스키마(`agent_label`/`agent_reasoning`)와 MLflow 로깅은 실제 모델(KoELECTRA) 기준으로 재실행 검증 완료 — 저신뢰(`is_low_confidence=True`) 시에만 호출되고, 고신뢰 시 `run_agent`가 아예 호출되지 않음을 mock으로 확인. 실제 Anthropic API 응답 파싱(tool_use 블록 추출, `strict: true` 스키마 검증)은 mock 클라이언트로만 검증했고 실제 API 호출은 이번 세션에서 실행하지 못함(자격 증명 없음)
+- `docker-compose.yml`(로컬 개발용)의 `inference` 서비스에는 현재 `ANTHROPIC_API_KEY` 환경변수 전달이 배선되어 있지 않음 — 로컬에서 `uvicorn`을 직접 실행할 때는 셸의 환경변수를 그대로 상속받아 동작하지만, `docker compose up`으로 띄운 컨테이너 안에서는 키가 전달되지 않아 에이전트 경로가 항상 안전하게 skip됨. 실제 배포 환경(`docker-compose.prod.yml`)에서 이 기능을 쓰려면 `environment`/`env_file`로 `ANTHROPIC_API_KEY`를 전달하는 배선이 별도로 필요 — 이번 단계는 gateway/frontend와 마찬가지로 docker-compose도 건드리지 않았으므로 다음 단계 과제로 남김
+- gateway/frontend는 이번 단계에서 변경하지 않음 — `agent_label`/`agent_reasoning`은 `/predict` 응답에는 존재하지만 gateway가 아직 읽지 않아 DB 저장이나 프론트 표시로 이어지지 않음
+
+### 변경 사항 (절 정규화가 대조 문장의 확신에 찬 라벨을 뒤집는 오분류 수정 - RAW/정규화 상충 안전장치)
+
+- `python-inference/experiments/clause_sentiment.py` — `analyze_clause_sentiment()`의 절별 예측 단계에서 정규화된 절 텍스트뿐 아니라 원문(RAW) 절 텍스트도 함께 예측하도록 변경. 신규 헬퍼 `_select_clause_prediction()`을 추가해, 정규화가 실제로 적용됐고(원문과 정규화 텍스트가 다름) RAW 예측과 정규화 예측의 라벨이 다르며 RAW 예측 confidence가 `DEFAULT_CONFIDENCE_THRESHOLD`(0.7) 이상으로 확신에 찬 경우에만 RAW 예측을 최종값으로 채택. 그 외(라벨 동일 또는 RAW confidence 낮음)에는 기존처럼 정규화 예측을 사용
+- 각 절 결과에 `raw_text_prediction`(원문 절 예측 label/confidence), `normalized_text_prediction`(정규화 절 예측 label/confidence), `prediction_source`(`RAW_OVERRIDE`/`NORMALIZED`/`NO_NORMALIZATION`) 3개 필드를 추가해 이후 회귀 재발 시 어떤 예측이 채택됐는지 추적 가능하도록 함. `combine_clause_predictions()` 자체는 변경 없음 — 안전장치는 그 앞단(절별 예측 선택 단계)에만 적용
+- `python-inference/main.py` — `PredictResponse`에 `is_low_confidence: bool` 필드 추가, `DEFAULT_CONFIDENCE_THRESHOLD`(0.7) 기준으로 단일 라벨/MIXED 응답 경로 구분 없이 응답에 실리는 `confidence_score` 하나만으로 일관 계산. MLflow 로깅에 `is_low_confidence`/`raw_override_applied` 태그와 절별 예측 상세(`clause_predictions.json`, `mlflow.log_dict`)를 추가해 향후 오분류 추적 시 어떤 절이 어떤 근거로 선택됐는지 재현 가능하도록 함
+- `python-inference/scripts/evaluate_clause_normalization.py` — 기존 `regression_count`는 원문 전체 baseline 대비로만 회귀를 측정해, RAW(정규화 없이 절 분리만 한) 결과가 이미 정답이었는데 정규화가 그것을 다시 틀리게 만드는 경우(이번 버그의 실제 원인)를 놓치고 있었음. `apply_regression_vs_raw_clause_split()`을 추가해 RAW 전략의 채점 결과를 기준으로 하는 별도 축 `regression_vs_raw_clause_split_count`/`regressions_vs_raw_clause_split`를 도입하고, `strategy_comparison`의 `pass_criteria`에도 참고 지표로 포함(기존 판정 결과는 변경하지 않음 — SIMPLE_DECLARATIVE/HANGUL_AWARE_DECLARATIVE는 이미 다른 기준에서 미달 상태였음)
+- `python-inference/tests/test_clause_sentiment.py`, `test_main.py` — RAW override가 트리거되는 경우(eval-030 패턴 재현)와 트리거되지 않아야 하는 경우(RAW confidence가 임계값 미만), `prediction_source` 필드 값, `/predict` 엔드포인트의 `is_low_confidence`가 단일 라벨·MIXED 경로 모두에서 정확히 계산되는지 검증하는 테스트 6개 추가
+- `python-inference/tests/conftest.py` — `client_with_model` fixture에 `mlflow.log_dict` patch 추가(신규 클로징 로그 호출이 테스트 중 실제 파일 시스템에 쓰지 않도록)
+- 전체 테스트: `175 passed`(기존 171 + 신규 6, 기존 저신뢰도 관련 테스트 정리로 순증 4)
+
+### 원인 및 검증
+
+- 진단 결과(같은 날 별도 대화에서 확인): `clause_normalization.py`의 `SIMPLE_DECLARATIVE` 정규화가 `"선물 받은 사람은 좋아했지만"` 같은 대조 연결어미 절을 `"선물 받은 사람은 좋아했다."`로 바꾸면, 그 절에 대한 KoELECTRA 예측 자체가 NEGATIVE(0.9206) → POSITIVE(0.5886)로 뒤집힘. 다른 절이 POSITIVE였던 경우 두 절이 모두 POSITIVE가 되어 MIXED로 잡혀야 할 리뷰가 POSITIVE로 오분류됨 (40건 평가셋 `eval-030`, 실제 프로덕션 사례와 동일 패턴)
+- 실제 모델(`jaehyeong/koelectra-base-v3-generalized-sentiment-analysis`, revision `370f325c`, 로컬 캐시)로 수정 전/후 재실행해 검증:
+  - `scripts/evaluate_predict_endpoint.py`(실제 `/predict` 엔드포인트, 40건): MIXED gold에 대한 오분류 분포가 `POSITIVE:1, NEGATIVE:6, MIXED:3` → `POSITIVE:0, NEGATIVE:6, MIXED:4`로 개선. `eval-030`이 `MIXED`로 정확히 판정됨(`is_low_confidence: true`로 정직하게 표시, confidence는 여전히 50.69%). POSITIVE/NEGATIVE 정확도 1.0 유지(회귀 없음), overall 정확도 `0.575` → `0.6`
+  - `scripts/evaluate_clause_normalization.py`(정규화 전략 비교, 40건): 신규 `regression_vs_raw_clause_split_count`가 SIMPLE_DECLARATIVE/HANGUL_AWARE_DECLARATIVE 각각 `1`(=eval-030)임을 확인 — 기존 `regression_count`(둘 다 0)로는 보이지 않던 회귀가 새 지표로 정확히 드러남을 검증
+  - `scripts/reproduce_prod_mismatch.py`, `scripts/verify_prod_mismatch_fix.py`(원조 프로덕션 사례 재현): 결과 불변 — `id=2` 사례는 이번 수정 전에도 이미 MIXED로 정확히 판정되고 있었고(0.6702), 이번 안전장치가 그 경로에서 override를 트리거하지 않음을 재확인(회귀 없음)
+- `SIMPLE_SUFFIX_RULES`(정규화 규칙 테이블 자체)는 이번 수정에서 건드리지 않음 — 문제는 규칙이 아니라 정규화 이후 라벨이 뒤집혔을 때 이를 무비판적으로 채택하던 것이었음
+- gateway/frontend는 이번 단계에서 변경하지 않음. `is_low_confidence` 필드는 `/predict` 응답에는 추가됐지만 gateway가 아직 읽지 않으므로 현재는 무시됨(다음 단계에서 별도 반영 필요)
+
+### 변경 사항 (에이전트 모델명 수정: claude-opus-5 → claude-sonnet-5)
+
+- `python-inference/agent/agent_runner.py` — `MODEL_NAME`을 `"claude-opus-5"`에서 `"claude-sonnet-5"`로 변경
+- `tests/test_agent_runner.py`는 하드코딩된 모델 문자열이 아니라 `agent_runner.MODEL_NAME` 상수를 참조해 검증하고 있어 테스트 코드 자체는 수정 불필요 — 7개 테스트 모두 변경 없이 그대로 통과 확인
+
+### 이유
+
+- 참고했던 스킬 문서 캐시에는 `claude-opus-5`가 기본값으로 명시돼 있었으나, 오래된 정보로 확인되어 무시하고 `claude-sonnet-5`로 고정하라는 요청에 따름
+
+### 변경 사항 (저신뢰 리뷰 에이전트 docker-compose 배선 및 opt-in 문서화 — 실제 API 호출 검증은 보류)
+
+- `docker-compose.yml` — `inference` 서비스에 `environment: ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}` 추가. 프로젝트 루트의 `.env`(git 추적 제외, `.gitignore`에 이미 `.env` 패턴 존재) 또는 셸 환경변수에서 값을 주입받고, 둘 다 없으면 빈 문자열로 기본값 처리 — `docker compose config`로 검증 시 미설정 상태에서 `ANTHROPIC_API_KEY: ""`로 정상 해석되고 별도 파일 존재를 요구하지 않아 기존 `docker compose up` 흐름을 깨지 않음(gateway처럼 `env_file:`로 특정 `.env` 파일을 필수로 요구하는 방식은 해당 파일이 없는 사용자의 `docker compose up` 자체를 실패시키므로 채택하지 않음)
+- `python-inference/agent/agent_runner.py`의 기존 skip 로직(`if not os.environ.get("ANTHROPIC_API_KEY")`)이 완전 미설정뿐 아니라 컨테이너에서 실제로 전달되는 빈 문자열(`""`) 케이스에서도 동일하게 `None`을 반환하며 안전하게 skip하는지 재확인(빈 문자열은 Python에서 falsy이므로 기존 로직 변경 없이 그대로 동작)
+- `README.md` — "주요 기능"에 저신뢰 리뷰 재분류가 옵트인(opt-in)이며 `ANTHROPIC_API_KEY` 미설정 시 자동 비활성화됨을 명시. "실행 방법"에 선택적 `ANTHROPIC_API_KEY` 설정 안내 추가. "현재 한계"에 에이전트 아키텍처는 완성·mock 테스트로 검증됐으나 실제 Anthropic API 호출 검증은 비용 승인 대기로 보류 중임을 명시(실제 correction/regression 수치는 아직 측정하지 못함)
+- 코드 변경 없음 — 배선(docker-compose)과 문서(README) 작업만 수행. `python-inference/agent/agent_runner.py`의 실제 API 호출 로직은 이번 작업에서 건드리지 않음
+- 전체 테스트: `186 passed`(변경 없음, 회귀 재확인만 수행)
+
+### 검증 범위와 남은 제약
+
+- 검증 완료: mock 클라이언트 기반 11개 테스트(tool-use 파싱, 강제 tool_choice/모델명, API 예외 시 `None` 반환·폴백, 잘못된 스키마 시 `None` 반환, API 키 없음/빈 문자열일 때 자동 skip), `docker compose config`로 compose 문법 검증
+- 미검증(보류): 실제 Anthropic API 호출 — 이 환경에 `ANTHROPIC_API_KEY`가 없고, 비용 승인이 나지 않아 이번 단계에서는 실행하지 않음. `scripts/evaluate_predict_endpoint.py`가 이미 `agent_invoked_count`/`agent_correction_count`/`agent_regression_count`/`effective_overall_accuracy_4class` 등 개입 전후 비교 지표를 계산하도록 배선되어 있으므로(2026-08-02 앞선 커밋에서 완료), 승인 후 `ANTHROPIC_API_KEY`만 설정하고 그대로 재실행하면 40건 평가셋 기준 저신뢰 리뷰 9건(22.5%) 중 실제로 몇 건이 correction/regression인지 바로 측정 가능
+
+### 변경 사항 (GEMINI_API_KEY 환경변수 방어적 읽기 준비 — SDK 호출 로직은 아직 없음)
+
+- `python-inference/main.py` — `get_gemini_api_key()` 신규 함수 추가. `agent/agent_runner.py`의 `ANTHROPIC_API_KEY` skip-if-missing 패턴과 동일하게, 빈 문자열도 미설정으로 취급해 `None`을 반환. 이 값을 사용하는 실제 Gemini SDK 호출 코드나 라우트 배선은 이번 단계에서 만들지 않음(요청대로 "안전하게 읽어오는 것"까지만)
+- `docker-compose.yml` — `inference` 서비스 `environment`에 `GEMINI_API_KEY: ${GEMINI_API_KEY:-}` 추가(기존 `ANTHROPIC_API_KEY`와 동일한 패턴). `docker compose config`로 미설정 시 빈 문자열로 정상 해석되는지 재검증
+- `python-inference/tests/test_main.py` — `get_gemini_api_key()`가 미설정/빈 문자열/정상값 3가지 케이스에서 각각 `None`/`None`/원래 값을 반환하는지 검증하는 테스트 3개 추가
+- 전체 테스트: `189 passed`(기존 186 + 신규 3)
+
+### 진단 결과 (`python-inference/.env` UTF-8 재저장 검증)
+
+- 사용자가 로컬에서 UTF-16(BOM) → UTF-8로 직접 재저장한 `python-inference/.env`를 바이트 단위로 재확인: `file` 명령 기준 `UTF-8 (with BOM) text, with CRLF line terminators`. `open(path, encoding="utf-8")`는 예외 없이 읽히지만, **UTF-8 BOM(`EF BB BF`)이 그대로 남아 있어 첫 줄을 단순 `split("=")`로 파싱하면 키 이름이 `﻿GEMINI_API_KEY`로 깨진다** — `encoding="utf-8-sig"`로 열거나 BOM을 명시적으로 strip해야 안전. `GEMINI_API_KEY=...` 한 줄은 다른 줄과 섞이지 않고 깨끗하게 분리되어 있음(파일 전체가 유효한 값 1줄만 포함, 개행 문자로 인한 값 오염 없음)
+- **이 BOM/CRLF 이슈는 현재 앱 동작에 실질적 영향이 없음** — 프로젝트가 python-dotenv를 쓰지 않고 `os.environ` 직접 읽기 + Docker Compose `${VAR:-}` 치환만 사용하기 때문에, `python-inference/.env` 파일 자체를 직접 파싱하는 코드 경로가 없음
+- **로드 경로 관련 중요 사실**: Docker Compose는 컴포즈 파일과 같은 위치(프로젝트 루트)의 `.env`만 `${VAR:-}` 치환에 자동으로 사용하며, `python-inference/.env`는 자동으로 읽지 않는다. 즉 사용자가 지금 넣어둔 `python-inference/.env`의 `GEMINI_API_KEY` 값은 `docker compose up`을 실행해도 컨테이너에 전달되지 않는다 — 이 값을 실제로 쓰려면 (1) 프로젝트 루트에 `.env`를 만들어 같은 키를 넣거나, (2) `docker compose up` 실행 전 셸에서 `export GEMINI_API_KEY=...`로 직접 내보내야 한다. `ANTHROPIC_API_KEY`도 동일한 구조라 이번에 새로 생긴 문제는 아니며, 기존 패턴과의 일관성을 위해 그대로 재사용했다
+
+### 변경 사항 (저신뢰 리뷰 재분석 에이전트: Anthropic → Gemini 실제 연동으로 교체)
+
+- `python-inference/agent/agent_runner.py` — `run_agent()`를 Gemini API(`google-genai` SDK) 기반으로 전면 교체. 모델은 `gemini-2.5-flash` 고정. `tool_choice` 강제 방식(Anthropic) 대신 `GenerateContentConfig(response_schema=AgentDecision, response_mime_type="application/json")`으로 구조화 출력을 강제 — SDK가 응답 텍스트를 `AgentDecision` 스키마로 자체 검증해 `response.parsed`에 채워주므로 별도 JSON 파싱 로직 불필요. `GEMINI_API_KEY` 미설정/빈 문자열이면 클라이언트 생성 없이 즉시 `None`(기존 정책 유지). 429(rate limit) 에러 시에만 지수 백오프(2s/4s/8s, 최대 3회 재시도)로 재시도하고, 그 외 API 예외·일반 예외·`.parsed`가 `AgentDecision` 인스턴스가 아닌 경우는 재시도 없이 즉시 `None` 반환(모든 실패 경로에서 예외 없이 안전하게 폴백)
+- `python-inference/agent/anthropic_agent_runner.py` — 신규 파일. 기존 Anthropic 구현을 주석 처리나 삭제 없이 그대로 옮겨 보존(완전히 동작하는 상태 유지, 향후 provider 비교 실험용). `main.py`는 이 모듈을 import하지 않음(현재 비활성)
+- `python-inference/tests/test_anthropic_agent_runner.py` — 신규 파일. 기존 Anthropic mock 테스트 7개를 옮긴 파일(로직 변경 없음, import 경로만 `agent.anthropic_agent_runner`로 수정) — 보존된 구현이 계속 정상 동작함을 증명
+- `python-inference/tests/test_agent_runner.py` — Gemini 기준으로 전면 재작성(9개): API 키 없음/`.parsed` 응답 파싱 성공/강제 모델·스키마 확인/429 재시도 후 성공/429 재시도 소진 후 `None`/비-429 API 에러는 재시도 없이 즉시 `None`/일반 예외 시 `None`/파싱 실패(`.parsed`가 없음) 시 `None`/기본 재시도 횟수 3회 확인
+- `python-inference/main.py` — `run_agent()` 호출부는 인터페이스가 동일해 변경 불필요(확인 완료). 다만 지난 턴에 추가했던 `get_gemini_api_key()` 함수를 제거 — `main.py`가 `agent_runner.py`를 import하는 구조상 `agent_runner.py`가 `main.py`의 함수를 다시 import하면 순환 참조가 발생하므로, `ANTHROPIC_API_KEY`와 동일하게 `agent_runner.py` 안에서 자체적으로 `os.environ.get("GEMINI_API_KEY")`를 읽도록 구현했고, 그 결과 `main.py`의 해당 함수는 아무 데서도 호출되지 않는 죽은 코드가 되어 제거함(관련 테스트 3개도 함께 제거)
+- `python-inference/tests/test_main.py` — 기존 에이전트 통합 테스트의 `ANTHROPIC_API_KEY` 환경변수 참조를 `GEMINI_API_KEY`로 전체 교체(테스트들은 `main.run_agent`를 직접 mock하므로 동작에는 영향 없었지만, 실제로 무엇을 게이팅하는지와 이름이 어긋나 있던 것을 바로잡음)
+- `python-inference/scripts/evaluate_predict_endpoint.py` — 무료 티어 rate limit(분당 약 10회) 대응: `is_low_confidence=true`인 행(실제로 에이전트를 호출하는 행)에 한해서만, `GEMINI_API_KEY`가 설정된 실행에서만 요청 사이 7초 딜레이 추가(키 없는 mock/CI 실행은 불필요한 대기 없이 그대로 빠르게 통과). 리포트 메타데이터를 `anthropic_api_key_configured` → `gemini_api_key_configured`로 교체(현재 활성 provider 반영)
+- `python-inference/requirements.txt` — `google-genai==2.16.0` 추가. `anthropic==0.120.2`는 보존된 구현이 계속 동작해야 하므로 그대로 유지(제거하지 않음)
+- 전체 테스트: `195 passed`(기존 189 - 제거 3(`get_gemini_api_key`) - 7(구 Anthropic mock 테스트, 위치만 이동) + 7(`test_anthropic_agent_runner.py`로 보존) + 9(Gemini 신규))
+
+### 검증 (실제 `GEMINI_API_KEY`로 실행 — 값은 로그에 남기지 않음)
+
+- 단일 호출 스모크 테스트: 실제 Gemini API로 `run_agent()` 직접 호출 성공, `response.parsed`가 `AgentDecision(label="MIXED", ...)`로 정상 파싱됨을 확인. (터미널에 한글 reasoning이 깨져 보이는 현상을 발견해 코드포인트 단위로 직접 검증한 결과 실제 데이터는 완전히 정상 UTF-8이었고, 이 Windows Git Bash 콘솔의 출력 코드페이지 문제일 뿐 코드/데이터 문제가 아님을 확인)
+- `scripts/evaluate_predict_endpoint.py` 실제 40건 전체 재실행(저신뢰 9건에 7초 딜레이 적용): `gemini_api_key_configured: true`, `agent_invoked_count: 5`(9건 중 5건 성공, 4건은 재시도 후에도 실패해 안전하게 폴백 — 크래시 없음), `agent_correction_count: 2`(NEGATIVE로 오분류됐던 MIXED 골드 2건을 에이전트가 정확히 MIXED로 재분류 — `eval-026`, `eval-029`), `agent_regression_count: 0`(에이전트 개입으로 새로 틀려진 사례 없음), `effective_overall_accuracy_4class: 0.6 → 0.65`(`accuracy_delta_4class: +0.05`)
+- 실패한 4건은 모두 `neutral_observation`/`neutral_pending_judgment` 카테고리(NEUTRAL 골드)에 몰려 있었음 — 스키마가 `POSITIVE`/`NEGATIVE`/`MIXED`만 강제하는 것과 관련된 구조적 실패인지, 우연한 rate-limit/일시적 오류 클러스터링인지는 이번 검증 범위에서 확정하지 못함(추가 재시도 횟수·딜레이 조정 여지가 있는 후속 조사 대상으로 남김)
+- `docker-compose.yml`은 이번 턴에서 변경하지 않음(직전 턴에 이미 `GEMINI_API_KEY: ${GEMINI_API_KEY:-}` 배선 완료된 상태 그대로 사용)
+
+### 변경 사항 (평가 하네스 GitHub Actions CI 자동화)
+
+- `python-inference/scripts/evaluate_predict_endpoint.py` — `main_run()`을 다른 평가 스크립트(`evaluate_clause_normalization.py`, `evaluate_sentiment_baseline.py`)와 동일한 패턴으로 보강: 예외를 잡아 `{"error": ..., "detail": ...}`를 출력하고 `return 1`, `if __name__ == "__main__": raise SystemExit(main_run())`. 이전에는 크래시 시 처리되지 않은 예외로 우연히 exit 1이 되긴 했지만, 다른 스크립트처럼 의도적으로 잡아서 JSON 에러를 출력하는 방식이 아니었음
+- `python-inference/scripts/check_regression.py` — 신규. `evaluation/baseline.json`과 방금 생성된 `evaluate_predict_endpoint.py`/`evaluate_clause_normalization.py` 리포트를 비교해 7개 지표(`predict_endpoint.overall_accuracy_4class`/`positive_negative_accuracy`, `clause_normalization[SIMPLE_DECLARATIVE]`의 `positive_negative_accuracy`/`mixed_recall_including_policy_review`/`false_mixed_count`/`regression_count`/`regression_vs_raw_clause_split_count`)를 하락/증가 방향으로 검사. 마크다운 표를 출력하고 `GITHUB_STEP_SUMMARY`가 설정돼 있으면 같은 내용을 Job Summary에 追記. 하나라도 실패하면 exit 1. 측정(measurement)과 판정(policy)을 분리해, 에이전트 포함 수동 워크플로는 이 스크립트를 쓰지 않고 순수 리포트만 출력하도록 구성
+- `python-inference/scripts/summarize_agent_run.py` — 신규. `predict_endpoint_full40_report.json`의 `agent` 블록(`agent_invoked_count`/`agent_correction_count`/`agent_regression_count`/`effective_overall_accuracy_4class` 등)과 correction/regression 사례를 마크다운 표로 렌더링해 `GITHUB_STEP_SUMMARY`에 기록. 판정하지 않음(Gemini 응답은 비결정적이라 고정 baseline과 비교해 빌드를 실패시키지 않음)
+- `python-inference/evaluation/baseline.json` — 신규. `GEMINI_API_KEY` 미설정 상태로 실제 재실행해 얻은 현재 실측치를 그대로 기록(하드코딩 아님): `predict_endpoint.overall_accuracy_4class=0.6`, `positive_negative_accuracy=1.0`, `clause_normalization[SIMPLE_DECLARATIVE]`의 `mixed_recall_including_policy_review=0.3`/`false_mixed_count=0`/`regression_count=0`/`regression_vs_raw_clause_split_count=1`. `regression_vs_raw_clause_split_count`가 0이 아니라 1인 이유를 파일 내 주석으로 명시(evaluate_clause_normalization.py는 main.py의 RAW-override 안전장치와 무관하게 독립적으로 RAW 대비 비교를 하므로, 이미 알려진 eval-030류 케이스가 baseline 자체에 포함됨 — 이 숫자가 더 늘어날 때만 실패해야 함, 0이 아니라고 실패시키면 안 됨)
+- `.github/workflows/eval-harness.yml` — 신규. `push(main)`/`pull_request`가 `python-inference/**`를 건드릴 때만 자동 실행. `GEMINI_API_KEY`를 어디에도 주입하지 않음(주석과 스텝 이름에도 명시). `actions/cache`로 pip 의존성과 HuggingFace 모델 가중치(`~/.cache/huggingface`, 약 450MB)를 캐싱. `evaluate_clause_normalization.py` → `evaluate_predict_endpoint.py` → `check_regression.py` 순서로 실행, 회귀 시 실패
+- `.github/workflows/eval-harness-agent.yml` — 신규. `workflow_dispatch`만 트리거(자동 실행 없음). `GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}`로만 주입(값 하드코딩 없음). `evaluate_predict_endpoint.py` 실행 후 `summarize_agent_run.py`로 결과를 Job Summary에 출력, 빌드를 실패시키지 않음
+- `README.md` — "CI — 평가 하네스" 절 신설(두 워크플로 설명 + `baseline.json` 갱신 정책: 의도적 개선을 실측 확인한 뒤 담당자가 수동 갱신, CI 자동 갱신 없음). 겸사겸사 지난 Anthropic→Gemini 교체 이후 갱신되지 않고 남아있던 옛 `ANTHROPIC_API_KEY`/`claude-sonnet-5` 언급(주요 기능/실행 방법/현재 한계 3곳)을 `GEMINI_API_KEY`/`gemini-2.5-flash` 및 실제 측정된 correction/regression 수치로 정정 — 이번 CI 작업 범위는 아니지만 같은 파일을 손대는 김에 발견해서 같이 고침
+- 전체 테스트: `195 passed`(무변경 — 이번 작업은 스크립트/워크플로/문서만 다루고 테스트 대상 애플리케이션 코드는 건드리지 않음)
+
+### 검증
+
+- `evaluate_predict_endpoint.py`, `evaluate_clause_normalization.py` 실행 요건 확인: 둘 다 CLI 인자 없이 기본 40건 데이터셋을 사용(단, 후자는 `--dataset`/`--output`/`--confidence-threshold` 지원), `transformers`+`torch`로 실제 KoELECTRA 모델을 로드(로컬 캐시 시 각각 약 9.5초/12초, 캐시 없는 CI 환경에서는 최초 1회 모델 다운로드 시간 추가 — 그래서 `actions/cache`로 캐싱)
+- `check_regression.py`를 실제 데이터로 실행해 통과(exit 0) 확인 → `baseline.json`의 `overall_accuracy_4class`를 일부러 `0.99`로 올려 재실행해 정확히 그 항목만 FAIL로 잡히고 exit 1이 되는 것을 확인(더미 변경은 커밋하지 않고 즉시 실제 값 `0.6`으로 원복) → 원복 후 다시 통과 확인
+- YAML 문법: `act`/`yamllint`가 이 환경에 없어 PyYAML로 두 워크플로 + 기존 `deploy.yml`을 함께 파싱해 구조 검증(트리거, job, step 이름까지 확인). `on:` 키가 PyYAML(YAML 1.1)에서 boolean `True`로 파싱되는 현상은 세 파일 모두에서 동일하게 발생하는 알려진 무해한 오탐이며(기존 `deploy.yml`도 동일 — 실제 운영 중), GitHub Actions 자체 파서는 영향받지 않음
+- `GEMINI_API_KEY`가 `eval-harness.yml`(자동)에는 어디에도 등장하지 않고, `eval-harness-agent.yml`(수동)에만 `secrets.GEMINI_API_KEY` 참조로 1회 등장함을 grep으로 재확인
+
 ## 2026-07-28
 
 ### 변경 사항 (LLM cache 재사용 통계 교정 및 고정 모델 40건 평가 검증)
