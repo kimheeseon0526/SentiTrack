@@ -116,6 +116,18 @@
 - YAML 문법: `act`/`yamllint`가 이 환경에 없어 PyYAML로 두 워크플로 + 기존 `deploy.yml`을 함께 파싱해 구조 검증(트리거, job, step 이름까지 확인). `on:` 키가 PyYAML(YAML 1.1)에서 boolean `True`로 파싱되는 현상은 세 파일 모두에서 동일하게 발생하는 알려진 무해한 오탐이며(기존 `deploy.yml`도 동일 — 실제 운영 중), GitHub Actions 자체 파서는 영향받지 않음
 - `GEMINI_API_KEY`가 `eval-harness.yml`(자동)에는 어디에도 등장하지 않고, `eval-harness-agent.yml`(수동)에만 `secrets.GEMINI_API_KEY` 참조로 1회 등장함을 grep으로 재확인
 
+### 변경 사항 (pydantic 버전 업그레이드 — google-genai 의존성 충돌 해결)
+
+- `python-inference/requirements.txt` — `pydantic==2.9.2` → `pydantic==2.13.4  # google-genai>=2.12.5 requirement`. `importlib.metadata.requires("google-genai")`로 정확한 제약을 확인: `pydantic<3.0.0,>=2.12.5`. `2.13.4`는 이 시점 PyPI 최신 안정 2.x(`pip index versions pydantic`으로 확인)이자 `fastapi`(`>=1.7.4,<3.0.0`)·`mlflow`(`>=1.0,<3`)·`anthropic`(`>=1.9.0,<3`) 제약과도 모두 호환
+- 코드 변경 없음 — 버전 핀 한 줄만 수정
+
+### 검증
+
+- **충돌 진단**: 이 문제는 이미 조용히 발생하고 있었음 — 이전 세션에서 `pip install google-genai`를 실행했을 때 pip가 `requirements.txt`의 `pydantic==2.9.2` 핀을 무시하고 알아서 `2.13.4`로 끌어올린 상태였음(`pip show pydantic` 확인). 이번 작업은 그 숨은 드리프트를 `requirements.txt`에 명시적으로 반영한 것
+- **클린 venv 재현**: 기존 venv 재사용 없이 `python -m venv`로 새로 생성해 `pip install -r requirements.txt` 실행. 첫 시도는 스크래치패드 경로가 너무 깊어 Windows 긴 경로 제한에 걸려 `torch` 헤더 파일 설치 중 실패했으나(`OSError: ... special_shifted_chebyshev_polynomial_w_...h`), 이는 의존성 충돌이 아니라 순수 Windows 경로 길이 문제임을 로그로 확인(resolver 자체는 pydantic/google-genai 충돌 없이 끝까지 성공적으로 해석 완료). `C:\tmp_venv_check`(짧은 경로)로 재시도해 완전히 성공 — `pydantic-2.13.4`, `google-genai-2.16.0`, `anthropic-0.120.2` 정상 설치 및 import 확인 후 venv 삭제
+- **pytest 전체 재실행**: `195 passed`(회귀 없음) — `PredictResponse`/`ReviewInput`/`AgentDecision` 등 기존 Pydantic 모델 동작에 영향 없음을 확인
+- **docker build 재현**: `python-inference/Dockerfile`로 실제 이미지 빌드 성공(linux 컨테이너, Windows 경로 문제 없음) — `pip install --no-cache-dir -r requirements.txt` 단계에서 `pydantic-2.13.4` 포함 전체 의존성 정상 설치, `COPY main.py/experiments/agent` 이후 최종 이미지 생성까지 완료. 테스트용 이미지(`sentitrack-inference-pydantic-check`)는 검증 후 삭제
+
 ## 2026-07-28
 
 ### 변경 사항 (LLM cache 재사용 통계 교정 및 고정 모델 40건 평가 검증)
