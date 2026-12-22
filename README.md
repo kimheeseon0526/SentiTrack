@@ -55,13 +55,13 @@ docker compose up --build
 - 추론 서버: http://localhost:8000 (내부용, `/health`로 상태 확인)
 - DB: `localhost:3307` (MySQL, 로컬 전용 자격증명)
 
-운영 배포는 `docker-compose.prod.yml` + `.github/workflows/deploy.yml`(OCI 서버로 SSH 배포)로 자동화되어 있다.
+운영 배포는 `docker-compose.prod.yml` + `.github/workflows/deploy.yml`(OCI 서버로 SSH 배포)로 자동화되어 있다. 배포 전에 `eval-harness.yml` 평가를 먼저 실행하며, 실패하면 이미지 빌드와 배포를 시작하지 않는다.
 
 ## CI — 평가 하네스
 
 두 워크플로로 분리되어 있다.
 
-- **`.github/workflows/eval-harness.yml`** — `python-inference/**` 변경이 있는 push(main)/PR마다 자동 실행. `GEMINI_API_KEY`를 절대 주입하지 않아 에이전트 경로는 항상 skip되고, KoELECTRA 단독 결정론적 결과만 검증한다. `scripts/evaluate_clause_normalization.py` + `scripts/evaluate_predict_endpoint.py`를 실행한 뒤 `scripts/check_regression.py`로 `python-inference/evaluation/baseline.json`과 비교해 정확도 하락·회귀 증가 시 실패(exit 1)한다.
+- **`.github/workflows/eval-harness.yml`** — `main` 배포 때마다 배포의 선행 조건으로 실행되고, `python-inference/**` 변경이 있는 `feat/**` push와 PR에서도 자동 실행. `GEMINI_API_KEY`를 절대 주입하지 않아 에이전트 경로는 항상 skip되고, KoELECTRA 단독 결정론적 결과만 검증한다. `scripts/evaluate_clause_normalization.py` + `scripts/evaluate_predict_endpoint.py`를 실행한 뒤 `scripts/check_regression.py`로 `python-inference/evaluation/baseline.json`과 비교해 정확도 하락·회귀 증가 시 실패(exit 1)한다.
 - **`.github/workflows/eval-harness-agent.yml`** — `workflow_dispatch`(수동 실행)만. GitHub Secrets의 `GEMINI_API_KEY`를 주입해 에이전트를 포함한 전체 평가를 실행하고, `agent_invoked_count`/`agent_correction_count`/`agent_regression_count`를 Job Summary에 출력한다. Gemini 응답은 매 실행마다 달라질 수 있어 baseline과 비교해 빌드를 실패시키지 않는다(순수 리포트용).
 
 **`evaluation/baseline.json` 갱신 정책**: 이 파일은 CI가 비교하는 회귀 기준선이며, 의도적인 개선(예: 정규화 규칙 추가, 새 clause 패턴 대응)으로 수치가 실제로 좋아졌을 때만 담당자가 `scripts/evaluate_predict_endpoint.py` + `scripts/evaluate_clause_normalization.py`를 재실행해 새 수치를 직접 확인한 뒤 수동으로 갱신한다 — CI가 자동으로 덮어쓰지 않는다.

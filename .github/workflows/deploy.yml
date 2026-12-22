@@ -9,7 +9,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  evaluate:
+    uses: ./.github/workflows/eval-harness.yml
+
   build-and-deploy:
+    needs: evaluate
     runs-on: ubuntu-latest
 
     steps:

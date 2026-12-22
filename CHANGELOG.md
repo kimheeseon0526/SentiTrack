@@ -34,6 +34,13 @@
 - `python-inference/evaluation/labeling/batch_04.csv`: 합성 문장 30건 추가 후 직접 판정 완료. 누적 120건.
 - `python-inference/scripts/labeling.py`, `tests/test_labeling.py`: 누락·오타·중복 점검, 재판정 표본 추출, 일치율 계산 추가.
 
+### 평가 통과 후 배포
+
+- `.github/workflows/deploy.yml`: `eval-harness.yml`을 먼저 호출하고 `needs: evaluate`로 연결. 평가가 실패하면 이미지 빌드·DB migration·서버 배포를 시작하지 않음.
+- `.github/workflows/eval-harness.yml`: 다른 워크플로에서 호출할 수 있게 `workflow_call` 추가. `main` push에서는 배포가 평가를 호출하므로 중복 실행을 막기 위해 직접 실행 조건에서 `main` 제외.
+- `README.md`: 변경된 실행 조건 반영.
+- 검증: YAML 구조와 작업 의존 관계 확인. 실제 배포 차단은 `main` 실행 전까지 미검증.
+
 ### 운영 서버 표기 정정
 
 - `README.md`: 과거 EC2로 적혀 있던 배포 구조 설명을 현재 운영 환경인 OCI로 정정.

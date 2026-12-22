@@ -4,8 +4,9 @@ name: Evaluation Harness
 # GEMINI_API_KEY -- the agent path must be exercised only by the manual
 # eval-harness-agent.yml workflow, never on every push/PR.
 on:
+  workflow_call:
   push:
-    branches: [main, "feat/**"]
+    branches: ["feat/**"]
     paths:
       - "python-inference/**"
       - ".github/workflows/eval-harness.yml"
