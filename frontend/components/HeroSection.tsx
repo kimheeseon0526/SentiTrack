@@ -38,7 +38,7 @@ export default function HeroSection() {
             marginBottom: "20px",
           }}
         >
-          AI-POWERED FRAGRANCE REVIEW
+          EXPLORE · EXPERIENCE · REMEMBER
         </p>
 
         <h1
@@ -51,7 +51,7 @@ export default function HeroSection() {
             color: "var(--color-text-primary)",
           }}
         >
-          당신의 향을 기억합니다
+          좋아하는 향을 알아가는 시간
         </h1>
 
         <p
@@ -62,9 +62,9 @@ export default function HeroSection() {
             margin: "0 0 48px",
           }}
         >
-          향수 리뷰를 남기면 AI가 감성을 분석합니다.
+          꽃 향, 나무 향, 달콤한 향. 끌리는 느낌부터 찾아보세요.
           <br />
-          긍정과 아쉬움이 쌓일수록 당신만의 향 취향이 완성됩니다.
+          시향한 느낌을 남기면 AI 감성 분석과 함께 나만의 기록으로 모아볼 수 있어요.
         </p>
 
         <div

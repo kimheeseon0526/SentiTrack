@@ -4,6 +4,7 @@ import mysql from "mysql2/promise";
 import pool from "./db.js";
 import { verifyToken } from "./jwt.js";
 import { registerAuthRoutes } from "./authRoutes.js";
+import { toProductDto, type ProductData } from "./productDto.js";
 
 const INFERENCE_URL = process.env.INFERENCE_URL ?? "http://inference:8000/predict";
 const PORT = Number(process.env.PORT ?? 4000);
@@ -23,15 +24,7 @@ interface PredictResult {
   latency_ms: number;
 }
 
-interface ProductRow extends mysql.RowDataPacket {
-  id: number;
-  name: string;
-  origin: string;
-  description: string;
-  price_won: number;
-  image_url: string | null;
-  created_at: string;
-}
+interface ProductRow extends mysql.RowDataPacket, ProductData {}
 
 interface ReviewRow extends mysql.RowDataPacket {
   id: number;
@@ -43,18 +36,6 @@ interface ReviewRow extends mysql.RowDataPacket {
   model_version: string;
   latency_ms: number;
   created_at: string;
-}
-
-function toProductDto(row: ProductRow) {
-  return {
-    id: row.id,
-    name: row.name,
-    origin: row.origin,
-    description: row.description,
-    priceWon: row.price_won,
-    imageUrl: row.image_url,
-    createdAt: row.created_at,
-  };
 }
 
 function toReviewDto(row: ReviewRow) {
@@ -89,9 +70,10 @@ app.get("/health", async () => {
 app.get("/api/products", async (request, reply) => {
   try {
     const [rows] = await pool.query<ProductRow[]>(
-      `SELECT id, name, origin, description, price_won, image_url, created_at
+      `SELECT id, name, origin, description, image_url, created_at, fragrance_profile
        FROM sentitrack_products
-       ORDER BY id ASC`
+       WHERE catalog_key IS NOT NULL AND fragrance_profile IS NOT NULL
+       ORDER BY catalog_key ASC`
     );
 
     return reply.send(rows.map(toProductDto));
@@ -110,7 +92,7 @@ app.get<{ Params: { id: string } }>("/api/products/:id", async (request, reply) 
 
   try {
     const [productRows] = await pool.query<ProductRow[]>(
-      `SELECT id, name, origin, description, price_won, image_url, created_at
+      `SELECT id, name, origin, description, image_url, created_at, fragrance_profile
        FROM sentitrack_products
        WHERE id = ?`,
       [productId]

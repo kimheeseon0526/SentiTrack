@@ -5,7 +5,7 @@ import { AuthProvider } from "@/lib/AuthContext";
 
 export const metadata: Metadata = {
   title: "SentiTrack",
-  description: "실시간 리뷰 감성 분석 모니터",
+  description: "향 계열과 노트로 향수를 탐색하고, 시향 경험을 기록하는 SentiTrack",
 };
 
 export default function RootLayout({

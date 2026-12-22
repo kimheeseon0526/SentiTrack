@@ -1,5 +1,37 @@
 # CHANGELOG
 
+## 2026-12-18
+
+- `docs/AI_SERVICE_STUDY.md`, `AGENTS.md`, `docs/RECOMMENDATION_PLAN.md`: 사용자가 지정한 AI 서비스 개발 다섯 질문, 작업 후 코드 설명 원칙, 파인튜닝 이론 학습 범위 기록. Hugging Face·데이터 분리·학습/검증·서비스 적용 과정 설명 추가. 문서만 변경하며 모델 다운로드·설치·학습·배포는 수행하지 않음.
+
+- `gateway/scripts/audit-catalog.mjs`, `package.json`: DB 없이 계열·특징·브랜드·교차 후보·중복 후보·미확인 값을 집계하는 `catalog:audit` 추가. `--write`로 문서 생성, `--check`로 원본과 일치 검사.
+- `docs/FRAGRANCE_COVERAGE.md`, `FRAGRANCE_AUDIT.md`: 30종 분포 및 판단, 재검토할 편집 근거, 코드 흐름·면접 설명 자료 기록. 99개 계열 AND 특징 조합 중 53개가 빈 후보이며 특징 미부여는 6종. 원본 제품 태그는 임의 변경하지 않음.
+- `gateway/scripts/catalog.mjs`, `gateway/tests/`: 편집 분류 방식 누락·오표기 차단과 집계/중복/미상 처리 테스트 추가. 전체 테스트 11개, gateway build, catalog:check, 집계 문서 일치 검사 통과. frontend·추론 코드는 이번에 변경하지 않아 해당 빌드/평가 재실행하지 않음.
+- `docs/RECOMMENDATION_PLAN.md`, `FRAGRANCE_CATALOG.md`: 로컬 점검 완료와 다음 추천 규칙 구현 단계 반영. 공식 페이지 재조회·DB 통합·실사용 추천 검증은 미수행.
+
+- 회사 로컬 환경 제약에 따라 DB·Docker 준비를 보류하고 `docs/RECOMMENDATION_PLAN.md`에 카탈로그 품질 → 추천 순수 함수 → 화면 → DB 통합 → AI 추출 순서를 기록했다.
+- `.gitignore`에 `.local/`을 추가했다. 공식 MySQL ZIP 다운로드까지 진행했으며 설치·실행·DB 적용은 하지 않았다.
+- 이번 변경은 계획과 로컬 산출물 제외 설정이다. 신규 DB/로그인/리뷰 회귀 검증은 아직 실행하지 않았다.
+
+## 2026-12-17
+
+### 실제 향수 30종과 향 탐색 화면
+
+- `gateway/catalog/fragrances.json`: 3개 브랜드 공식 제품 페이지를 확인한 30종, 농도·주요 노트·출처·확인일·편집 분류 근거 기록.
+- `gateway/migrations/004_add_fragrance_catalog.sql`, `005_seed_verified_fragrances.sql`: 기존 상품·리뷰 ID 보존, 고유 키 기반 신규 카탈로그와 nullable 가격. 원본 JSON에서 seed 생성.
+- `gateway/scripts/catalog.mjs`, `migrate-catalog.mjs`, `preview-catalog.mjs`: 데이터/seed 검증·생성, 명시적 DB 적용, DB 없는 읽기 전용 UI fixture.
+- `gateway/src/productDto.ts`, `server.ts`, `frontend/lib/types.ts`: 상품 프로필 API 계약, 실제 카탈로그 목록과 기존 샘플 상세 분리, 가격 응답 제거.
+- `ProductCard.tsx`, `FragranceExplorer.tsx`, `fragranceFilter.ts`, 홈·상세·Hero·CSS·색상·메타데이터: 가격 대신 한국어 향 정보, 브랜드/농도, 노트, 공식 출처, 검색·계열/특징 교차 필터, 빈 결과 초기화.
+- `gateway/tests/fragrance-catalog.test.ts`, `package.json`: 관련 검증 8개 추가 및 통과. frontend/gateway build 통과. fixture 홈·상세 2건 HTTP 확인.
+- `.gitignore`: 작업용 npm cache 제외. `docs/FRAGRANCE_CATALOG.md`, `FRAGRANCE_SOURCES.md`에 적용 절차와 출처, 제약 기록. 추천 계획에 후속 결정 반영.
+- 미검증: 실제 MySQL 적용/재실행, 로그인·리뷰 저장 회귀, 시각적/모바일 브라우저 검증. 운영 DB·배포 변경 없음.
+
+### Codex 작업 기준 및 추천 확장 착수 정리
+
+- `AGENTS.md` 추가: 프로젝트 구조, 도메인 구분, 검증 명령, 데이터 보존 및 작업 기록 기준 정리.
+- `docs/RECOMMENDATION_PLAN.md` 추가: 현재 코드의 추천 기능 부재, 향 프로필 데이터 분리, agent 결과 미저장 등 확인 사항과 단계별 구현 범위·완료 기준 정리.
+- 코드와 로컬 실행 도구를 정적으로 조사했다. 기능 코드·DB·의존성은 변경하지 않았으며 빌드·테스트·운영 검증은 수행하지 않았다.
+
 ---
 
 ## 2026-08-02

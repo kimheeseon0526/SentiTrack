@@ -1,4 +1,4 @@
-import ProductCard from "@/components/ProductCard";
+import FragranceExplorer from "@/components/FragranceExplorer";
 import HeroSection from "@/components/HeroSection";
 import { Product } from "@/lib/types";
 
@@ -25,20 +25,10 @@ export default async function Home() {
         <div id="products">
           {products.length === 0 ? (
             <p style={{ color: "var(--color-text-secondary)", fontSize: "14px" }}>
-              상품을 불러올 수 없습니다. 잠시 후 다시 시도해주세요.
+              향수 정보를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.
             </p>
           ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-                gap: "28px",
-              }}
-            >
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            <FragranceExplorer products={products} />
           )}
         </div>
       </main>

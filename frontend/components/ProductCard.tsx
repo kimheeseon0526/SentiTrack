@@ -1,81 +1,28 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
 import { Product } from "@/lib/types";
-import { formatPrice } from "@/lib/format";
 import { getScentGradient } from "@/lib/scentColor";
 
 export default function ProductCard({ product }: { product: Product }) {
-  const [isHovered, setIsHovered] = useState(false);
-  const scentGradient = getScentGradient(product.origin);
-
+  const profile = product.profile;
   return (
-    <Link
-      href={`/products/${product.id}`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      style={{
-        display: "block",
-        textDecoration: "none",
-        color: "inherit",
-        backgroundColor: "var(--color-surface)",
-        padding: "20px",
-        boxShadow: isHovered
-          ? "0 6px 16px rgba(58, 46, 38, 0.1)"
-          : "0 1px 3px rgba(58, 46, 38, 0.06)",
-        transition: "box-shadow 0.25s ease, transform 0.25s ease",
-        transform: isHovered ? "translateY(-2px)" : "translateY(0)",
-      }}
-    >
-      <div
-        style={{
-          aspectRatio: "1 / 1",
-          background: scentGradient,
-          marginBottom: "16px",
-          display: "flex",
-          alignItems: "flex-end",
-          padding: "12px",
-        }}
-      >
-        <span
-          style={{
-            color: "rgba(255,255,255,0.9)",
-            fontSize: "11px",
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-          }}
-        >
-          {product.origin}
-        </span>
+    <Link href={`/products/${product.id}`} className="fragrance-card">
+      <div className="fragrance-card-swatch" style={{ background: getScentGradient(profile?.families[0]?.code ?? product.origin) }}>
+        <span>{profile?.families.map(f => f.label).join(" · ") ?? product.origin}</span>
       </div>
-
-      <h3
-        style={{
-          margin: 0,
-          fontSize: "16px",
-          fontWeight: 700,
-          letterSpacing: "0.04em",
-          textTransform: "uppercase",
-        }}
-      >
-        {product.name}
-      </h3>
-
-      <p
-        style={{
-          margin: "8px 0 0",
-          fontSize: "13px",
-          color: "var(--color-text-secondary)",
-          lineHeight: 1.5,
-        }}
-      >
-        {product.description}
-      </p>
-
-      <p style={{ margin: "14px 0 0", fontSize: "15px", fontWeight: 700 }}>
-        {formatPrice(product.priceWon)}
-      </p>
+      <div className="fragrance-card-body">
+        <p className="fragrance-eyebrow">{profile?.brand ?? "기존 샘플 · 출처 미확인"}</p>
+        <h3>{profile?.nameKo ?? product.name}</h3>
+        <p className="fragrance-english-name">{product.name}</p>
+        {profile && <p className="fragrance-concentration">{profile.concentration}</p>}
+        <p className="fragrance-description">{product.description}</p>
+        {profile && <>
+          <div className="fragrance-tags" aria-label="향의 특징">
+            {profile.traits.map(t => <span key={t.code}>{t.label}</span>)}
+          </div>
+          <p className="fragrance-notes"><span>주요 노트</span>{profile.notes.slice(0, 3).join(" · ")}</p>
+        </>}
+        <span className="fragrance-card-link">향 알아보기 <span aria-hidden="true">↗</span></span>
+      </div>
     </Link>
   );
 }

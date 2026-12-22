@@ -5,6 +5,7 @@
 
 # Dependencies
 node_modules/
+.npm-cache/
 
 # Build outputs
 dist/
@@ -27,6 +28,7 @@ python-inference/evaluation/llm_sentiment_cache_*.jsonl
 python-inference/evaluation/llm_sentiment*_report*.json
 
 # Volumes & logs
+.local/
 volumes/
 *.log
 logs/

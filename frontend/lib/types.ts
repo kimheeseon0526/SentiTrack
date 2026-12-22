@@ -3,9 +3,22 @@ export interface Product {
   name: string;
   origin: string;
   description: string;
-  priceWon: number;
+  profile?: FragranceProfile | null;
   imageUrl: string | null;
   createdAt?: string;
+}
+
+export interface FragranceProfile {
+  slug: string;
+  brand: string;
+  nameKo: string;
+  concentration: string;
+  families: { code: string; label: string }[];
+  traits: { code: string; label: string }[];
+  notes: string[];
+  sourceUrl: string;
+  sourceCheckedAt: string;
+  classificationBasis: string;
 }
 
 export interface Review {

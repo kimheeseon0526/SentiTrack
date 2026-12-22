@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "test": "tsx --test tests/*.test.ts",
+    "catalog:check": "node scripts/catalog.mjs",
+    "catalog:audit": "node scripts/audit-catalog.mjs"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",

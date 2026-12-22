@@ -1,0 +1,833 @@
+{
+  "version": 1,
+  "taxonomy": {
+    "version": 1,
+    "families": {
+      "WOODY": "우디",
+      "FLORAL": "플로럴",
+      "CITRUS": "시트러스",
+      "FRUITY": "프루티",
+      "GREEN": "그린",
+      "AROMATIC": "아로마틱",
+      "MUSKY": "머스크",
+      "AMBER": "앰버",
+      "AQUATIC": "아쿠아틱",
+      "CHYPRE": "시프레",
+      "GOURMAND": "구르망"
+    },
+    "traits": {
+      "SWEET": "달콤한",
+      "SPICY": "스파이시한",
+      "POWDERY": "파우더리한",
+      "SMOKY": "스모키한",
+      "FRESH": "산뜻한",
+      "CREAMY": "크리미한",
+      "EARTHY": "흙내음",
+      "CLEAN": "깨끗한",
+      "SALTY": "짭조름한"
+    }
+  },
+  "products": [
+    {
+      "slug": "jm-wood-sage-sea-salt",
+      "brand": "Jo Malone London",
+      "name": "Wood Sage & Sea Salt",
+      "nameKo": "우드 세이지 앤 씨 솔트",
+      "concentration": "Cologne",
+      "families": [
+        "WOODY",
+        "AQUATIC"
+      ],
+      "traits": [
+        "FRESH",
+        "SALTY"
+      ],
+      "notes": [
+        "씨 솔트"
+      ],
+      "description": "바닷소금과 미네랄의 느낌을 우디한 향으로 표현합니다.",
+      "sourceUrl": "https://www.jomalone.com/product/25946/32241/colognes/wood-sage-sea-salt-cologne",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 fresh woody 및 sea salt를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "jm-english-pear-freesia",
+      "brand": "Jo Malone London",
+      "name": "English Pear & Freesia",
+      "nameKo": "잉글리쉬 페어 앤 프리지아",
+      "concentration": "Cologne",
+      "families": [
+        "FRUITY",
+        "FLORAL"
+      ],
+      "traits": [
+        "FRESH"
+      ],
+      "notes": [
+        "배",
+        "프리지아",
+        "패출리"
+      ],
+      "description": "배와 프리지아를 중심으로 패출리가 더해진 향입니다.",
+      "sourceUrl": "https://www.jomalone.com/product/25946/12553/colognes/english-pear-freesia-cologne",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 과일의 freshness와 juicy facet을 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "jm-lime-basil-mandarin",
+      "brand": "Jo Malone London",
+      "name": "Lime Basil & Mandarin",
+      "nameKo": "라임 바질 앤 만다린",
+      "concentration": "Cologne",
+      "families": [
+        "CITRUS",
+        "AROMATIC"
+      ],
+      "traits": [
+        "FRESH",
+        "SPICY"
+      ],
+      "notes": [
+        "라임",
+        "바질",
+        "화이트 타임"
+      ],
+      "description": "라임의 시트러스 향에 바질과 타임의 허브 향이 겹칩니다.",
+      "sourceUrl": "https://www.jomalone.com/product/25946/10101/colognes/lime-basil-mandarin-cologne",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 cool crisp breeze, peppery basil을 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "jm-peony-blush-suede",
+      "brand": "Jo Malone London",
+      "name": "Peony & Blush Suede",
+      "nameKo": "피오니 앤 블러쉬 스웨이드",
+      "concentration": "Cologne",
+      "families": [
+        "FLORAL",
+        "FRUITY"
+      ],
+      "traits": [],
+      "notes": [
+        "피오니",
+        "레드 애플",
+        "재스민",
+        "장미",
+        "스웨이드"
+      ],
+      "description": "피오니와 사과, 장미에 스웨이드 느낌을 더한 향입니다.",
+      "sourceUrl": "https://www.jomalone.com/product/25946/27028/colognes/peony-blush-suede-cologne",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명에 명시된 꽃과 사과 노트를 계열로 정리. 단맛 강도는 판단하지 않음.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "jm-blackberry-bay",
+      "brand": "Jo Malone London",
+      "name": "Blackberry & Bay",
+      "nameKo": "블랙베리 앤 베이",
+      "concentration": "Cologne",
+      "families": [
+        "FRUITY",
+        "GREEN"
+      ],
+      "traits": [
+        "FRESH"
+      ],
+      "notes": [
+        "블랙베리",
+        "월계수"
+      ],
+      "description": "블랙베리의 새콤한 느낌에 월계수의 싱그러움이 더해집니다.",
+      "sourceUrl": "https://www.jomalone.com/product/25946/23540/colognes/blackberry-bay-cologne",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 tart blackberry와 freshness of bay를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "jm-mimosa-cardamom",
+      "brand": "Jo Malone London",
+      "name": "Mimosa & Cardamom",
+      "nameKo": "미모사 앤 카다멈",
+      "concentration": "Cologne",
+      "families": [
+        "FLORAL"
+      ],
+      "traits": [
+        "SWEET",
+        "SPICY",
+        "POWDERY",
+        "CREAMY"
+      ],
+      "notes": [
+        "미모사",
+        "카다멈",
+        "통카 빈",
+        "샌들우드",
+        "헬리오트로프"
+      ],
+      "description": "미모사에 카다멈과 통카 빈, 파우더리한 꽃 향이 겹칩니다.",
+      "sourceUrl": "https://www.jomalone.com/product/25946/37444/colognes/mimosa-cardamom-cologne",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 honeyed mimosa, crushed cardamom, creamy tonka, powdery heliotrope를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "jm-nectarine-blossom-honey",
+      "brand": "Jo Malone London",
+      "name": "Nectarine Blossom & Honey",
+      "nameKo": "넥타린 블로썸 앤 허니",
+      "concentration": "Cologne",
+      "families": [
+        "FRUITY"
+      ],
+      "traits": [],
+      "notes": [
+        "복숭아"
+      ],
+      "description": "공식 설명에서 복숭아를 중심으로 소개하는 과일 향입니다.",
+      "sourceUrl": "https://www.jomalone.com/product/25946/10079/colognes/nectarine-blossom-honey-cologne",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "확인한 본문은 peach와 fruity를 명시. 이름만으로 꿀 노트나 단맛 태그를 추가하지 않음.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "jm-orange-blossom",
+      "brand": "Jo Malone London",
+      "name": "Orange Blossom",
+      "nameKo": "오렌지 블로썸",
+      "concentration": "Cologne",
+      "families": [
+        "FLORAL"
+      ],
+      "traits": [],
+      "notes": [
+        "클레멘타인 꽃",
+        "오렌지 꽃",
+        "화이트 라일락",
+        "오리스우드"
+      ],
+      "description": "오렌지 꽃과 라일락에 오리스우드가 이어지는 꽃 향입니다.",
+      "sourceUrl": "https://www.jomalone.com/product/25946/10106/colognes/orange-blossom-cologne",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 floral 분류와 명시된 꽃 노트를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "jm-myrrh-tonka",
+      "brand": "Jo Malone London",
+      "name": "Myrrh & Tonka",
+      "nameKo": "머르 앤 통카",
+      "concentration": "Cologne Intense",
+      "families": [
+        "AMBER"
+      ],
+      "traits": [
+        "CREAMY"
+      ],
+      "notes": [
+        "미르",
+        "통카 빈"
+      ],
+      "description": "미르 수지와 통카 빈의 아몬드·바닐라 같은 뉘앙스를 소개하는 향입니다.",
+      "sourceUrl": "https://www.jomalone.com/product/25946/110447/colognes/myrrh-tonka-cologne-intense",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 수지와 통카 빈의 lush vanilla 뉘앙스를 앰버·크리미한 표현으로 해석. 독립 바닐라 원료로 단정하지 않음.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "jm-pomegranate-noir",
+      "brand": "Jo Malone London",
+      "name": "Pomegranate Noir",
+      "nameKo": "포머그래니트 누와",
+      "concentration": "Cologne",
+      "families": [
+        "FRUITY",
+        "WOODY"
+      ],
+      "traits": [
+        "SMOKY",
+        "SPICY"
+      ],
+      "notes": [
+        "석류",
+        "패출리",
+        "핑크 페퍼",
+        "카사블랑카 릴리",
+        "과이악우드"
+      ],
+      "description": "석류와 패출리에 핑크 페퍼, 스모키한 나무 향이 더해집니다.",
+      "sourceUrl": "https://www.jomalone.com/product/25946/9900/colognes/pomegranate-noir-cologne",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 pink pepper, smoky guaiacwood를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "dip-philosykos-edp",
+      "brand": "Diptyque",
+      "name": "Philosykos",
+      "nameKo": "필로시코스",
+      "concentration": "Eau de Parfum",
+      "families": [
+        "GREEN",
+        "WOODY"
+      ],
+      "traits": [
+        "FRESH"
+      ],
+      "notes": [
+        "무화과 잎",
+        "무화과 수액",
+        "무화과나무",
+        "블랙 페퍼"
+      ],
+      "description": "무화과 잎과 나무를 중심으로 우디한 면을 강조한 향입니다.",
+      "sourceUrl": "https://diptyqueparis.com/en-eu/products/eau-de-parfum-philosykos-philop75cv1",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 fig leaves, woody strength 및 fresh perspectives를 기반으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "dip-fleur-de-peau-edp",
+      "brand": "Diptyque",
+      "name": "Fleur de Peau",
+      "nameKo": "플레르 드 뽀",
+      "concentration": "Eau de Parfum",
+      "families": [
+        "MUSKY",
+        "FLORAL"
+      ],
+      "traits": [],
+      "notes": [
+        "머스크",
+        "아이리스",
+        "암브레트",
+        "핑크 페퍼"
+      ],
+      "description": "머스크를 중심에 두고 아이리스와 암브레트를 더한 향입니다.",
+      "sourceUrl": "https://diptyqueparis.com/en-eu/products/eau-de-parfum-fleur-de-peau-fleurp75cv1",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 머스크 중심 설명과 아이리스 노트로 계열 분류. 아이리스만으로 파우더리함을 자동 부여하지 않음.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "dip-tam-dao-edp",
+      "brand": "Diptyque",
+      "name": "Tam Dao",
+      "nameKo": "탐다오",
+      "concentration": "Eau de Parfum",
+      "families": [
+        "WOODY"
+      ],
+      "traits": [
+        "SPICY",
+        "CREAMY"
+      ],
+      "notes": [
+        "샌들우드",
+        "시더",
+        "사이프러스",
+        "코리앤더"
+      ],
+      "description": "샌들우드의 크리미한 면을 향신료가 받쳐주는 나무 향입니다.",
+      "sourceUrl": "https://diptyqueparis.com/en-eu/products/eau-de-parfum-tam-dao-tamdaop75cv1",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 Asian spices와 creamy nuances를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "dip-orpheon-edp",
+      "brand": "Diptyque",
+      "name": "Orphéon",
+      "nameKo": "오르페옹",
+      "concentration": "Eau de Parfum",
+      "families": [
+        "WOODY",
+        "AROMATIC"
+      ],
+      "traits": [
+        "POWDERY",
+        "SMOKY"
+      ],
+      "notes": [
+        "주니퍼 베리",
+        "시더",
+        "통카 빈"
+      ],
+      "description": "시더와 주니퍼, 통카 빈으로 나무와 파우더의 분위기를 표현합니다.",
+      "sourceUrl": "https://diptyqueparis.com/en-eu/products/eau-de-parfum-orpheon-orphp75c",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 tobacco smoke, powdery trails, burnished wood를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "dip-eau-duelle-edp",
+      "brand": "Diptyque",
+      "name": "Eau Duelle",
+      "nameKo": "오 듀엘르",
+      "concentration": "Eau de Parfum",
+      "families": [
+        "AMBER"
+      ],
+      "traits": [
+        "SWEET",
+        "SPICY",
+        "SMOKY"
+      ],
+      "notes": [
+        "바닐라",
+        "핑크 페퍼",
+        "시프리올",
+        "인센스"
+      ],
+      "description": "달콤한 바닐라에 향신료와 스모키한 면이 함께 나타납니다.",
+      "sourceUrl": "https://diptyqueparis.com/en-eu/products/eau-de-parfum-eau-duelle-duellep75cv1",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 sweet sugary vanilla, spicy facet, smoky cypriol을 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "dip-do-son-edp",
+      "brand": "Diptyque",
+      "name": "Do Son",
+      "nameKo": "도손",
+      "concentration": "Eau de Parfum",
+      "families": [
+        "FLORAL"
+      ],
+      "traits": [],
+      "notes": [
+        "튜베로즈",
+        "오렌지 꽃",
+        "재스민",
+        "앰버우드"
+      ],
+      "description": "튜베로즈를 중심으로 재스민과 오렌지 꽃이 이어집니다.",
+      "sourceUrl": "https://diptyqueparis.com/en-eu/products/eau-de-parfum-do-son-dosonp75cv1",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 EDP 주요 노트에 근거. EDT의 marine accord와 혼합하지 않음.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "dip-tempo-edp",
+      "brand": "Diptyque",
+      "name": "Tempo",
+      "nameKo": "템포",
+      "concentration": "Eau de Parfum",
+      "families": [
+        "WOODY",
+        "AROMATIC"
+      ],
+      "traits": [
+        "EARTHY"
+      ],
+      "notes": [
+        "패출리",
+        "마테",
+        "클라리 세이지",
+        "바이올렛"
+      ],
+      "description": "패출리의 나무와 흙 같은 면에 허브와 잎 향이 어우러집니다.",
+      "sourceUrl": "https://diptyqueparis.com/en-eu/products/eau-de-parfum-tempo-tempop75cv1",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 woody, earthy와 마테·세이지 노트를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "dip-vetyverio-edp",
+      "brand": "Diptyque",
+      "name": "Vetyverio",
+      "nameKo": "베티베리오",
+      "concentration": "Eau de Parfum",
+      "families": [
+        "WOODY",
+        "CITRUS"
+      ],
+      "traits": [
+        "SMOKY"
+      ],
+      "notes": [
+        "아이티 베티버",
+        "자몽",
+        "장미"
+      ],
+      "description": "베티버의 스모키한 면에 자몽과 장미를 더한 향입니다.",
+      "sourceUrl": "https://diptyqueparis.com/en-eu/products/eau-de-parfum-vetyverio-vetyp75cv1",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 smoky vetiver 및 grapefruit 노트를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "dip-eau-capitale-edp",
+      "brand": "Diptyque",
+      "name": "Eau Capitale",
+      "nameKo": "오 카피탈",
+      "concentration": "Eau de Parfum",
+      "families": [
+        "CHYPRE",
+        "FLORAL"
+      ],
+      "traits": [
+        "SPICY"
+      ],
+      "notes": [
+        "장미",
+        "베르가모트",
+        "패출리",
+        "핑크 페퍼"
+      ],
+      "description": "장미와 패출리에 베르가모트, 핑크 페퍼가 더해진 시프레 향입니다.",
+      "sourceUrl": "https://diptyqueparis.com/fr-fr/products/eau-de-parfum-eau-capitale-capitap75cv1",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 프랑스어 페이지의 chypre 분류와 poivre rose 설명을 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "dip-eau-rose-edp",
+      "brand": "Diptyque",
+      "name": "Eau Rose",
+      "nameKo": "오 로즈",
+      "concentration": "Eau de Parfum",
+      "families": [
+        "FLORAL"
+      ],
+      "traits": [],
+      "notes": [
+        "다마스크 장미",
+        "센티폴리아 장미",
+        "캐모마일",
+        "리치",
+        "아티초크"
+      ],
+      "description": "두 종류의 장미에 캐모마일과 아티초크의 면을 더한 향입니다.",
+      "sourceUrl": "https://diptyqueparis.com/en-eu/products/eau-de-parfum-eau-rose-rosep75c",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 주요 노트와 장미 중심 설명을 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "mm-jazz-club-edt",
+      "brand": "Maison Margiela",
+      "name": "REPLICA Jazz Club",
+      "nameKo": "재즈 클럽",
+      "concentration": "Eau de Toilette",
+      "families": [
+        "WOODY",
+        "AMBER"
+      ],
+      "traits": [
+        "SWEET",
+        "SPICY",
+        "SMOKY"
+      ],
+      "notes": [
+        "핑크 페퍼",
+        "럼",
+        "담뱃잎",
+        "바닐라"
+      ],
+      "description": "럼의 달콤함과 담뱃잎의 스모키한 면이 겹치는 향입니다.",
+      "sourceUrl": "https://www.maisonmargiela-fragrances.us/fragrances/replica-eau-de-toilette/replica-jazz-club/MM008.html",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 sweet rum, smoky tobacco, pepper spiciness를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "mm-by-the-fireplace-edt",
+      "brand": "Maison Margiela",
+      "name": "REPLICA By the Fireplace",
+      "nameKo": "바이 더 파이어플레이스",
+      "concentration": "Eau de Toilette",
+      "families": [
+        "WOODY",
+        "GOURMAND"
+      ],
+      "traits": [
+        "SWEET",
+        "SPICY",
+        "SMOKY"
+      ],
+      "notes": [
+        "클로브",
+        "밤 어코드",
+        "과이악우드",
+        "바닐라 어코드"
+      ],
+      "description": "나무가 타는 느낌과 구운 밤, 바닐라의 단향을 함께 표현합니다.",
+      "sourceUrl": "https://www.maisonmargiela-fragrances.us/fragrances/replica-eau-de-toilette/replica-by-the-fireplace/MM005.html",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 smoky wood, roasted chestnut, sweet vanilla, clove spiciness를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "mm-lazy-sunday-morning-edt",
+      "brand": "Maison Margiela",
+      "name": "REPLICA Lazy Sunday Morning",
+      "nameKo": "레이지 선데이 모닝",
+      "concentration": "Eau de Toilette",
+      "families": [
+        "FLORAL",
+        "MUSKY"
+      ],
+      "traits": [
+        "CLEAN",
+        "POWDERY"
+      ],
+      "notes": [
+        "은방울꽃 어코드",
+        "아이리스 어코드",
+        "암브레트",
+        "화이트 머스크"
+      ],
+      "description": "깨끗한 린넨을 떠올리도록 만든 꽃과 머스크 향입니다.",
+      "sourceUrl": "https://www.maisonmargiela-fragrances.us/fragrances/replica-eau-de-toilette/replica-lazy-sunday-morning/MM009.html",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 clean cotton sheets, powdery iris, musks를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "mm-sailing-day-edt",
+      "brand": "Maison Margiela",
+      "name": "REPLICA Sailing Day",
+      "nameKo": "세일링 데이",
+      "concentration": "Eau de Toilette",
+      "families": [
+        "AQUATIC"
+      ],
+      "traits": [
+        "FRESH",
+        "SALTY"
+      ],
+      "notes": [
+        "아쿠아틱 어코드",
+        "코리앤더",
+        "레드 씨위드",
+        "앰버그리스 어코드"
+      ],
+      "description": "물과 바다 식물, 미네랄의 느낌으로 바다를 표현한 향입니다.",
+      "sourceUrl": "https://www.maisonmargiela-fragrances.us/fragrances/replica-eau-de-toilette/replica-sailing-day/MM011.html",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 marine salty freshness와 aquatic accord를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "mm-beach-walk-edt",
+      "brand": "Maison Margiela",
+      "name": "REPLICA Beach Walk",
+      "nameKo": "비치 워크",
+      "concentration": "Eau de Toilette",
+      "families": [
+        "FLORAL",
+        "MUSKY"
+      ],
+      "traits": [
+        "CREAMY",
+        "SWEET"
+      ],
+      "notes": [
+        "베르가모트",
+        "일랑일랑",
+        "코코넛 밀크 어코드",
+        "화이트 머스크"
+      ],
+      "description": "꽃 향과 코코넛 밀크의 부드러운 느낌이 어우러집니다.",
+      "sourceUrl": "https://www.maisonmargiela-fragrances.us/fragrances/replica-eau-de-toilette/replica-beach-walk/MM003.html",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 코코넛 밀크 설명의 creamy, smooth, sweet를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "mm-under-lemon-trees-edt",
+      "brand": "Maison Margiela",
+      "name": "REPLICA Under the Lemon Trees",
+      "nameKo": "언더 더 레몬 트리",
+      "concentration": "Eau de Toilette",
+      "families": [
+        "CITRUS",
+        "FLORAL"
+      ],
+      "traits": [
+        "FRESH"
+      ],
+      "notes": [
+        "칼라만시 라임 어코드",
+        "코리앤더",
+        "그린 티",
+        "시더우드"
+      ],
+      "description": "라임과 허브, 차와 시더우드로 나무 그늘의 분위기를 표현합니다.",
+      "sourceUrl": "https://www.maisonmargiela-fragrances.us/fragrances/replica-eau-de-toilette/replica-under-the-lemon-trees/MM013.html",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 CITRUS Floral 분류와 zesty freshness 설명을 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "mm-bubble-bath-edt",
+      "brand": "Maison Margiela",
+      "name": "REPLICA Bubble Bath",
+      "nameKo": "버블 배스",
+      "concentration": "Eau de Toilette",
+      "families": [
+        "CHYPRE",
+        "FLORAL",
+        "MUSKY"
+      ],
+      "traits": [
+        "CLEAN",
+        "CREAMY"
+      ],
+      "notes": [
+        "비누 거품 어코드",
+        "장미",
+        "코코넛 밀크 어코드",
+        "화이트 머스크"
+      ],
+      "description": "비누 거품과 꽃, 밀키한 머스크로 목욕 후의 느낌을 표현합니다.",
+      "sourceUrl": "https://www.maisonmargiela-fragrances.us/fragrances/replica-eau-de-toilette/replica-bubble-bath/MM004.html",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 CHYPRE Floral 분류와 clean soap, milky coconut, musks를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "mm-afternoon-delight-edt",
+      "brand": "Maison Margiela",
+      "name": "REPLICA Afternoon Delight",
+      "nameKo": "애프터눈 딜라이트",
+      "concentration": "Eau de Toilette",
+      "families": [
+        "GOURMAND",
+        "WOODY"
+      ],
+      "traits": [
+        "SWEET",
+        "CREAMY"
+      ],
+      "notes": [
+        "마들렌 어코드",
+        "샌들우드",
+        "마다가스카르 바닐라"
+      ],
+      "description": "마들렌과 바닐라의 단향에 샌들우드가 더해집니다.",
+      "sourceUrl": "https://www.maisonmargiela-fragrances.us/fragrances/replica-eau-de-toilette/replica-afternoon-delight/MM159.html",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 lightly sweet madeleine, creamy sandalwood와 바닐라 주요 노트를 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "mm-from-the-garden-edt",
+      "brand": "Maison Margiela",
+      "name": "REPLICA From the Garden",
+      "nameKo": "프롬 더 가든",
+      "concentration": "Eau de Toilette",
+      "families": [
+        "CITRUS",
+        "WOODY",
+        "GREEN"
+      ],
+      "traits": [
+        "FRESH",
+        "EARTHY"
+      ],
+      "notes": [
+        "그린 만다린",
+        "토마토 잎 어코드",
+        "제라늄",
+        "패출리"
+      ],
+      "description": "만다린과 토마토 잎에 흙을 떠올리는 패출리 향이 이어집니다.",
+      "sourceUrl": "https://www.maisonmargiela-fragrances.us/fragrances/replica-eau-de-toilette/replica-from-the-garden/3614273939980.html",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 Citrus Woody 분류와 green, fresh, earthy 설명을 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    },
+    {
+      "slug": "mm-when-rain-stops-edt",
+      "brand": "Maison Margiela",
+      "name": "REPLICA When the Rain Stops",
+      "nameKo": "웬 더 레인 스톱스",
+      "concentration": "Eau de Toilette",
+      "families": [
+        "AQUATIC",
+        "WOODY"
+      ],
+      "traits": [
+        "FRESH",
+        "EARTHY"
+      ],
+      "notes": [
+        "아쿠아틱 어코드",
+        "이스파르타 장미",
+        "패출리",
+        "솔잎"
+      ],
+      "description": "물기 있는 장미와 패출리로 비가 갠 뒤의 분위기를 표현합니다.",
+      "sourceUrl": "https://www.maisonmargiela-fragrances.us/fragrances/replica-eau-de-toilette/replica-when-the-rain-stops/3614273612678.html",
+      "sourceCheckedAt": "2026-12-17",
+      "classificationBasis": "공식 설명의 watery fresh accord와 patchouli의 damp ground 표현을 기준으로 정리.",
+      "classificationMethod": "EDITORIAL_FROM_OFFICIAL",
+      "longevity": null,
+      "sillage": null
+    }
+  ]
+}
