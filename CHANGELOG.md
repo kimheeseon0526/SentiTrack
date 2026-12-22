@@ -6,6 +6,13 @@
 - `docs/FRAGRANCE_CATALOG.md`: 자동 배포 순서를 반영하고, 005 적용 후 구버전 홈이 가격 NULL 때문에 오류를 낼 수 있다는 제약을 정정.
 - 검증: YAML 파싱, bash 문법 검사, 가짜 `docker`로 정상·migration 실패 두 경로의 실행 순서 확인. 실패 시 앱 교체 전에 중단됨. 실제 배포와 MySQL 적용은 미검증.
 
+### 자동 평가(Evaluation Harness) 실패 수정
+
+- `.github/workflows/eval-harness.yml`, `eval-harness-agent.yml`: `MLFLOW_TRACKING_URI=file:///tmp/mlruns` 추가. `main.py`의 기본 경로 `/app/mlruns`는 Docker 이미지용이며, GitHub 실행 환경의 일반 사용자는 `/app`을 만들 수 없어 `import main` 단계에서 종료되는 것으로 판단. 운영 기본값은 변경하지 않음.
+- `eval-harness.yml`: 이 워크플로 파일만 바뀌어도 자동 평가가 실행되도록 경로 조건 추가.
+- 검증(Windows, Python 3.13, 임시 가상환경): 저장 경로를 만들 수 없게 하면 첫 평가 스크립트가 같은 지점에서 exit 1. 쓸 수 있는 경로에서는 평가 2종과 회귀 검사 7개 통과, pytest 195개 통과. GitHub 로그 원문은 확인하지 못했고 GitHub에서의 재실행은 미검증.
+- 남은 문제: `requirements-dev.txt`의 `httpx==0.27.2`가 `google-genai==2.16.0`과 충돌해 개발용 설치가 실패함. 자동 평가는 이 파일을 쓰지 않아 영향 없음.
+
 ## 2026-12-18
 
 - `docs/AI_SERVICE_STUDY.md`, `AGENTS.md`, `docs/RECOMMENDATION_PLAN.md`: 사용자가 지정한 AI 서비스 개발 다섯 질문, 작업 후 코드 설명 원칙, 파인튜닝 이론 학습 범위 기록. Hugging Face·데이터 분리·학습/검증·서비스 적용 과정 설명 추가. 문서만 변경하며 모델 다운로드·설치·학습·배포는 수행하지 않음.

@@ -11,6 +11,8 @@ jobs:
   agent-evaluation:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      MLFLOW_TRACKING_URI: file:///tmp/mlruns
     steps:
       - name: Checkout source
         uses: actions/checkout@v4

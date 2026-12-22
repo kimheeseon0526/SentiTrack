@@ -8,9 +8,11 @@ on:
     branches: [main]
     paths:
       - "python-inference/**"
+      - ".github/workflows/eval-harness.yml"
   pull_request:
     paths:
       - "python-inference/**"
+      - ".github/workflows/eval-harness.yml"
 
 concurrency:
   group: eval-harness-${{ github.ref }}
@@ -20,6 +22,8 @@ jobs:
   regression-check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      MLFLOW_TRACKING_URI: file:///tmp/mlruns
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
