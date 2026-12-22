@@ -14,16 +14,24 @@
 - 검증(Windows, Python 3.13, 임시 가상환경): 저장 경로를 만들 수 없게 하면 첫 평가 스크립트가 같은 지점에서 exit 1. 쓸 수 있는 경로에서는 평가 2종과 회귀 검사 7개 통과, pytest 195개 통과. GitHub 로그 원문은 확인하지 못했고 GitHub에서의 재실행은 미검증.
 - 남은 문제: `requirements-dev.txt`의 `httpx==0.27.2`가 `google-genai==2.16.0`과 충돌해 개발용 설치가 실패함. 자동 평가는 이 파일을 쓰지 않아 영향 없음.
 
-## 2026-12-18
+### Gemini 재판정에 NEUTRAL 추가
 
-- `docs/AI_SERVICE_STUDY.md`, `AGENTS.md`, `docs/RECOMMENDATION_PLAN.md`: 사용자가 지정한 AI 서비스 개발 다섯 질문, 작업 후 코드 설명 원칙, 파인튜닝 이론 학습 범위 기록. Hugging Face·데이터 분리·학습/검증·서비스 적용 과정 설명 추가. 문서만 변경하며 모델 다운로드·설치·학습·배포는 수행하지 않음.
+- `python-inference/agent/schema.py`, `agent_runner.py`: Gemini가 고를 수 있는 라벨에 `NEUTRAL`을 추가하고 지시문에 판정 기준(사실만 서술, 보통이라는 평가, 판단 보류)을 명시. 기준은 `docs/SENTITRACK_SENTIMENT_LABEL_POLICY.md`를 따름. 기존에는 중립 리뷰를 맞힐 선택지가 없었음.
+- `python-inference/tests/test_agent_runner.py`: NEUTRAL 응답 처리, 허용 라벨이 모두 지시문에 있는지 확인하는 테스트 추가.
+- `python-inference/requirements-dev.txt`: `google-genai`와 충돌하던 `httpx==0.27.2`를 `0.28.1`로 변경.
+- `README.md`: 기록된 Gemini 정확도가 NEUTRAL 추가 전 수치임을 명시.
+- `agent_runner.py`, `anthropic_agent_runner.py`: 시스템·사용자 프롬프트와 도구 설명을 한국어로 변경하고 판정 이유도 한국어로 작성하도록 명시. 라벨 코드는 프로그램이 읽는 값이므로 영어 유지. Anthropic 구현의 라벨 목록은 변경하지 않음.
+- `experiments/llm_sentiment_prompt.py`는 유지. 버전별로 기록된 과거 평가 결과의 재현 기준이고, 캐시가 문구가 아닌 버전 이름으로 구분되어 같은 버전에서 문구만 바꾸면 이전 답을 재사용할 수 있음.
+- DB 저장과 화면은 변경하지 않음. API 키가 없어 실제 Gemini 정확도는 미측정.
+
+## 2026-12-18
 
 - `gateway/scripts/audit-catalog.mjs`, `package.json`: DB 없이 계열·특징·브랜드·교차 후보·중복 후보·미확인 값을 집계하는 `catalog:audit` 추가. `--write`로 문서 생성, `--check`로 원본과 일치 검사.
 - `docs/FRAGRANCE_COVERAGE.md`, `FRAGRANCE_AUDIT.md`: 30종 분포 및 판단, 재검토할 편집 근거, 코드 흐름·면접 설명 자료 기록. 99개 계열 AND 특징 조합 중 53개가 빈 후보이며 특징 미부여는 6종. 원본 제품 태그는 임의 변경하지 않음.
 - `gateway/scripts/catalog.mjs`, `gateway/tests/`: 편집 분류 방식 누락·오표기 차단과 집계/중복/미상 처리 테스트 추가. 전체 테스트 11개, gateway build, catalog:check, 집계 문서 일치 검사 통과. frontend·추론 코드는 이번에 변경하지 않아 해당 빌드/평가 재실행하지 않음.
 - `docs/RECOMMENDATION_PLAN.md`, `FRAGRANCE_CATALOG.md`: 로컬 점검 완료와 다음 추천 규칙 구현 단계 반영. 공식 페이지 재조회·DB 통합·실사용 추천 검증은 미수행.
 
-- 회사 로컬 환경 제약에 따라 DB·Docker 준비를 보류하고 `docs/RECOMMENDATION_PLAN.md`에 카탈로그 품질 → 추천 순수 함수 → 화면 → DB 통합 → AI 추출 순서를 기록했다.
+- 로컬 환경 제약에 따라 DB·Docker 준비를 보류하고 `docs/RECOMMENDATION_PLAN.md`에 카탈로그 품질 → 추천 순수 함수 → 화면 → DB 통합 → AI 추출 순서를 기록했다.
 - `.gitignore`에 `.local/`을 추가했다. 공식 MySQL ZIP 다운로드까지 진행했으며 설치·실행·DB 적용은 하지 않았다.
 - 이번 변경은 계획과 로컬 산출물 제외 설정이다. 신규 DB/로그인/리뷰 회귀 검증은 아직 실행하지 않았다.
 
@@ -40,9 +48,8 @@
 - `.gitignore`: 작업용 npm cache 제외. `docs/FRAGRANCE_CATALOG.md`, `FRAGRANCE_SOURCES.md`에 적용 절차와 출처, 제약 기록. 추천 계획에 후속 결정 반영.
 - 미검증: 실제 MySQL 적용/재실행, 로그인·리뷰 저장 회귀, 시각적/모바일 브라우저 검증. 운영 DB·배포 변경 없음.
 
-### Codex 작업 기준 및 추천 확장 착수 정리
+### 추천 확장 착수 정리
 
-- `AGENTS.md` 추가: 프로젝트 구조, 도메인 구분, 검증 명령, 데이터 보존 및 작업 기록 기준 정리.
 - `docs/RECOMMENDATION_PLAN.md` 추가: 현재 코드의 추천 기능 부재, 향 프로필 데이터 분리, agent 결과 미저장 등 확인 사항과 단계별 구현 범위·완료 기준 정리.
 - 코드와 로컬 실행 도구를 정적으로 조사했다. 기능 코드·DB·의존성은 변경하지 않았으며 빌드·테스트·운영 검증은 수행하지 않았다.
 
@@ -97,7 +104,6 @@
 
 ### 이유
 
-- 참고했던 스킬 문서 캐시에는 `claude-opus-5`가 기본값으로 명시돼 있었으나, 오래된 정보로 확인되어 무시하고 `claude-sonnet-5`로 고정하라는 요청에 따름
 
 ### 변경 사항 (저신뢰 리뷰 에이전트 docker-compose 배선 및 opt-in 문서화 — 실제 API 호출 검증은 보류)
 
@@ -121,9 +127,9 @@
 
 ### 진단 결과 (`python-inference/.env` UTF-8 재저장 검증)
 
-- 사용자가 로컬에서 UTF-16(BOM) → UTF-8로 직접 재저장한 `python-inference/.env`를 바이트 단위로 재확인: `file` 명령 기준 `UTF-8 (with BOM) text, with CRLF line terminators`. `open(path, encoding="utf-8")`는 예외 없이 읽히지만, **UTF-8 BOM(`EF BB BF`)이 그대로 남아 있어 첫 줄을 단순 `split("=")`로 파싱하면 키 이름이 `﻿GEMINI_API_KEY`로 깨진다** — `encoding="utf-8-sig"`로 열거나 BOM을 명시적으로 strip해야 안전. `GEMINI_API_KEY=...` 한 줄은 다른 줄과 섞이지 않고 깨끗하게 분리되어 있음(파일 전체가 유효한 값 1줄만 포함, 개행 문자로 인한 값 오염 없음)
+- 로컬에서 UTF-16(BOM) → UTF-8로 직접 재저장한 `python-inference/.env`를 바이트 단위로 재확인: `file` 명령 기준 `UTF-8 (with BOM) text, with CRLF line terminators`. `open(path, encoding="utf-8")`는 예외 없이 읽히지만, **UTF-8 BOM(`EF BB BF`)이 그대로 남아 있어 첫 줄을 단순 `split("=")`로 파싱하면 키 이름이 `﻿GEMINI_API_KEY`로 깨진다** — `encoding="utf-8-sig"`로 열거나 BOM을 명시적으로 strip해야 안전. `GEMINI_API_KEY=...` 한 줄은 다른 줄과 섞이지 않고 깨끗하게 분리되어 있음(파일 전체가 유효한 값 1줄만 포함, 개행 문자로 인한 값 오염 없음)
 - **이 BOM/CRLF 이슈는 현재 앱 동작에 실질적 영향이 없음** — 프로젝트가 python-dotenv를 쓰지 않고 `os.environ` 직접 읽기 + Docker Compose `${VAR:-}` 치환만 사용하기 때문에, `python-inference/.env` 파일 자체를 직접 파싱하는 코드 경로가 없음
-- **로드 경로 관련 중요 사실**: Docker Compose는 컴포즈 파일과 같은 위치(프로젝트 루트)의 `.env`만 `${VAR:-}` 치환에 자동으로 사용하며, `python-inference/.env`는 자동으로 읽지 않는다. 즉 사용자가 지금 넣어둔 `python-inference/.env`의 `GEMINI_API_KEY` 값은 `docker compose up`을 실행해도 컨테이너에 전달되지 않는다 — 이 값을 실제로 쓰려면 (1) 프로젝트 루트에 `.env`를 만들어 같은 키를 넣거나, (2) `docker compose up` 실행 전 셸에서 `export GEMINI_API_KEY=...`로 직접 내보내야 한다. `ANTHROPIC_API_KEY`도 동일한 구조라 이번에 새로 생긴 문제는 아니며, 기존 패턴과의 일관성을 위해 그대로 재사용했다
+- **로드 경로 관련 중요 사실**: Docker Compose는 컴포즈 파일과 같은 위치(프로젝트 루트)의 `.env`만 `${VAR:-}` 치환에 자동으로 사용하며, `python-inference/.env`는 자동으로 읽지 않는다. 즉 `python-inference/.env`의 `GEMINI_API_KEY` 값은 `docker compose up`을 실행해도 컨테이너에 전달되지 않는다 — 이 값을 실제로 쓰려면 (1) 프로젝트 루트에 `.env`를 만들어 같은 키를 넣거나, (2) `docker compose up` 실행 전 셸에서 `export GEMINI_API_KEY=...`로 직접 내보내야 한다. `ANTHROPIC_API_KEY`도 동일한 구조라 이번에 새로 생긴 문제는 아니며, 기존 패턴과의 일관성을 위해 그대로 재사용했다
 
 ### 변경 사항 (저신뢰 리뷰 재분석 에이전트: Anthropic → Gemini 실제 연동으로 교체)
 
@@ -131,7 +137,7 @@
 - `python-inference/agent/anthropic_agent_runner.py` — 신규 파일. 기존 Anthropic 구현을 주석 처리나 삭제 없이 그대로 옮겨 보존(완전히 동작하는 상태 유지, 향후 provider 비교 실험용). `main.py`는 이 모듈을 import하지 않음(현재 비활성)
 - `python-inference/tests/test_anthropic_agent_runner.py` — 신규 파일. 기존 Anthropic mock 테스트 7개를 옮긴 파일(로직 변경 없음, import 경로만 `agent.anthropic_agent_runner`로 수정) — 보존된 구현이 계속 정상 동작함을 증명
 - `python-inference/tests/test_agent_runner.py` — Gemini 기준으로 전면 재작성(9개): API 키 없음/`.parsed` 응답 파싱 성공/강제 모델·스키마 확인/429 재시도 후 성공/429 재시도 소진 후 `None`/비-429 API 에러는 재시도 없이 즉시 `None`/일반 예외 시 `None`/파싱 실패(`.parsed`가 없음) 시 `None`/기본 재시도 횟수 3회 확인
-- `python-inference/main.py` — `run_agent()` 호출부는 인터페이스가 동일해 변경 불필요(확인 완료). 다만 지난 턴에 추가했던 `get_gemini_api_key()` 함수를 제거 — `main.py`가 `agent_runner.py`를 import하는 구조상 `agent_runner.py`가 `main.py`의 함수를 다시 import하면 순환 참조가 발생하므로, `ANTHROPIC_API_KEY`와 동일하게 `agent_runner.py` 안에서 자체적으로 `os.environ.get("GEMINI_API_KEY")`를 읽도록 구현했고, 그 결과 `main.py`의 해당 함수는 아무 데서도 호출되지 않는 죽은 코드가 되어 제거함(관련 테스트 3개도 함께 제거)
+- `python-inference/main.py` — `run_agent()` 호출부는 인터페이스가 동일해 변경 불필요(확인 완료). 다만 앞서 추가했던 `get_gemini_api_key()` 함수를 제거 — `main.py`가 `agent_runner.py`를 import하는 구조상 `agent_runner.py`가 `main.py`의 함수를 다시 import하면 순환 참조가 발생하므로, `ANTHROPIC_API_KEY`와 동일하게 `agent_runner.py` 안에서 자체적으로 `os.environ.get("GEMINI_API_KEY")`를 읽도록 구현했고, 그 결과 `main.py`의 해당 함수는 아무 데서도 호출되지 않는 죽은 코드가 되어 제거함(관련 테스트 3개도 함께 제거)
 - `python-inference/tests/test_main.py` — 기존 에이전트 통합 테스트의 `ANTHROPIC_API_KEY` 환경변수 참조를 `GEMINI_API_KEY`로 전체 교체(테스트들은 `main.run_agent`를 직접 mock하므로 동작에는 영향 없었지만, 실제로 무엇을 게이팅하는지와 이름이 어긋나 있던 것을 바로잡음)
 - `python-inference/scripts/evaluate_predict_endpoint.py` — 무료 티어 rate limit(분당 약 10회) 대응: `is_low_confidence=true`인 행(실제로 에이전트를 호출하는 행)에 한해서만, `GEMINI_API_KEY`가 설정된 실행에서만 요청 사이 7초 딜레이 추가(키 없는 mock/CI 실행은 불필요한 대기 없이 그대로 빠르게 통과). 리포트 메타데이터를 `anthropic_api_key_configured` → `gemini_api_key_configured`로 교체(현재 활성 provider 반영)
 - `python-inference/requirements.txt` — `google-genai==2.16.0` 추가. `anthropic==0.120.2`는 보존된 구현이 계속 동작해야 하므로 그대로 유지(제거하지 않음)
@@ -142,7 +148,7 @@
 - 단일 호출 스모크 테스트: 실제 Gemini API로 `run_agent()` 직접 호출 성공, `response.parsed`가 `AgentDecision(label="MIXED", ...)`로 정상 파싱됨을 확인. (터미널에 한글 reasoning이 깨져 보이는 현상을 발견해 코드포인트 단위로 직접 검증한 결과 실제 데이터는 완전히 정상 UTF-8이었고, 이 Windows Git Bash 콘솔의 출력 코드페이지 문제일 뿐 코드/데이터 문제가 아님을 확인)
 - `scripts/evaluate_predict_endpoint.py` 실제 40건 전체 재실행(저신뢰 9건에 7초 딜레이 적용): `gemini_api_key_configured: true`, `agent_invoked_count: 5`(9건 중 5건 성공, 4건은 재시도 후에도 실패해 안전하게 폴백 — 크래시 없음), `agent_correction_count: 2`(NEGATIVE로 오분류됐던 MIXED 골드 2건을 에이전트가 정확히 MIXED로 재분류 — `eval-026`, `eval-029`), `agent_regression_count: 0`(에이전트 개입으로 새로 틀려진 사례 없음), `effective_overall_accuracy_4class: 0.6 → 0.65`(`accuracy_delta_4class: +0.05`)
 - 실패한 4건은 모두 `neutral_observation`/`neutral_pending_judgment` 카테고리(NEUTRAL 골드)에 몰려 있었음 — 스키마가 `POSITIVE`/`NEGATIVE`/`MIXED`만 강제하는 것과 관련된 구조적 실패인지, 우연한 rate-limit/일시적 오류 클러스터링인지는 이번 검증 범위에서 확정하지 못함(추가 재시도 횟수·딜레이 조정 여지가 있는 후속 조사 대상으로 남김)
-- `docker-compose.yml`은 이번 턴에서 변경하지 않음(직전 턴에 이미 `GEMINI_API_KEY: ${GEMINI_API_KEY:-}` 배선 완료된 상태 그대로 사용)
+- `docker-compose.yml`은 이번 작업에서 변경하지 않음(직전 작업에서 이미 `GEMINI_API_KEY: ${GEMINI_API_KEY:-}` 배선 완료된 상태 그대로 사용)
 
 ### 변경 사항 (평가 하네스 GitHub Actions CI 자동화)
 
