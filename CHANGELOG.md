@@ -29,6 +29,8 @@
 - `docs/SENTITRACK_SENTIMENT_LABEL_POLICY.md`: 판정 순서, 헷갈리는 경우, 일관성 확인 방법 추가. 새 기준과 충돌하던 `MIXED` 예시 1개를 제거하고 기존 평가 데이터 3건을 재검토 대상으로 기록. 기존 라벨과 기준 점수는 변경하지 않음.
 - `python-inference/evaluation/labeling/batch_01.csv`: 직접 판정할 합성 문장 30건 추가 후 직접 판정 완료. 기준에 맞춰 바꾼 답은 메모에 1차 판정을 남김.
 - `python-inference/evaluation/labeling/batch_02.csv`: 합성 문장 30건 추가 후 직접 판정 완료. 누적 60건. 아직 자동 평가에는 사용하지 않음.
+- 중간 측정(60건): 현재 서비스 방식 28건, KoELECTRA 단독 30건 정답. 중립 15건은 모두 오답이며, 문장 분리 규칙은 혼합 3건을 추가로 맞힌 대신 긍정·부정 5건을 틀리게 바꿈. 200건 확보 후 재확인 예정이며 코드는 변경하지 않음.
+- `python-inference/evaluation/labeling/batch_03.csv`: 다음 판정 대상 합성 문장 30건 추가. 정답은 비어 있음.
 - `python-inference/scripts/labeling.py`, `tests/test_labeling.py`: 누락·오타·중복 점검, 재판정 표본 추출, 일치율 계산 추가.
 
 ### 운영 서버 표기 정정
