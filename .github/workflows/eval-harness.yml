@@ -5,7 +5,7 @@ name: Evaluation Harness
 # eval-harness-agent.yml workflow, never on every push/PR.
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "python-inference/**"
       - ".github/workflows/eval-harness.yml"

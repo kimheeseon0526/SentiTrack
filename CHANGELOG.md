@@ -9,6 +9,7 @@
 ### 자동 평가(Evaluation Harness) 실패 수정
 
 - `.github/workflows/eval-harness.yml`, `eval-harness-agent.yml`: `MLFLOW_TRACKING_URI=file:///tmp/mlruns` 추가. `main.py`의 기본 경로 `/app/mlruns`는 Docker 이미지용이며, GitHub 실행 환경의 일반 사용자는 `/app`을 만들 수 없어 `import main` 단계에서 종료되는 것으로 판단. 운영 기본값은 변경하지 않음.
+- `eval-harness.yml`: PR 없이도 기능 브랜치에서 평가 결과를 확인하도록 `feat/**` push 조건 추가. 배포는 계속 `main` push에서만 실행됨.
 - `eval-harness.yml`: 이 워크플로 파일만 바뀌어도 자동 평가가 실행되도록 경로 조건 추가.
 - 검증(Windows, Python 3.13, 임시 가상환경): 저장 경로를 만들 수 없게 하면 첫 평가 스크립트가 같은 지점에서 exit 1. 쓸 수 있는 경로에서는 평가 2종과 회귀 검사 7개 통과, pytest 195개 통과. GitHub 로그 원문은 확인하지 못했고 GitHub에서의 재실행은 미검증.
 - 남은 문제: `requirements-dev.txt`의 `httpx==0.27.2`가 `google-genai==2.16.0`과 충돌해 개발용 설치가 실패함. 자동 평가는 이 파일을 쓰지 않아 영향 없음.
