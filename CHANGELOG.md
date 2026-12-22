@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-12-22
+
+- `.github/workflows/deploy.yml`: 앱 컨테이너를 먼저 교체한 뒤 migration을 실행하던 순서를 DB 준비 → migration → 앱 교체로 변경. 새 API가 아직 없는 컬럼을 조회하는 문제를 막고, migration 실패 시 기존 앱을 유지하기 위함.
+- `docs/FRAGRANCE_CATALOG.md`: 자동 배포 순서를 반영하고, 005 적용 후 구버전 홈이 가격 NULL 때문에 오류를 낼 수 있다는 제약을 정정.
+- 검증: YAML 파싱, bash 문법 검사, 가짜 `docker`로 정상·migration 실패 두 경로의 실행 순서 확인. 실패 시 앱 교체 전에 중단됨. 실제 배포와 MySQL 적용은 미검증.
+
 ## 2026-12-18
 
 - `docs/AI_SERVICE_STUDY.md`, `AGENTS.md`, `docs/RECOMMENDATION_PLAN.md`: 사용자가 지정한 AI 서비스 개발 다섯 질문, 작업 후 코드 설명 원칙, 파인튜닝 이론 학습 범위 기록. Hugging Face·데이터 분리·학습/검증·서비스 적용 과정 설명 추가. 문서만 변경하며 모델 다운로드·설치·학습·배포는 수행하지 않음.

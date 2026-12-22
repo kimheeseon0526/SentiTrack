@@ -94,11 +94,13 @@ jobs:
             docker network inspect shared-net >/dev/null 2>&1 || docker network create shared-net
 
             docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d
-            docker image prune -f
+            docker compose -f docker-compose.prod.yml up -d --wait db
 
             echo "Applying database migrations..."
             for f in $(ls gateway/migrations/*.sql | sort); do
               echo "  -> $f"
               docker exec -i sentitrack-db mysql -u "${{ secrets.DB_USER }}" -p"${{ secrets.DB_PASSWORD }}" sentitrack < "$f"
             done
+
+            docker compose -f docker-compose.prod.yml up -d
+            docker image prune -f
