@@ -93,7 +93,7 @@ This dataset is pending manual review and must not be treated as final ground tr
 
 1. 좋다/나쁘다는 평가가 있는가? 없으면 `NEUTRAL`.
 2. 재구매, 추천, 후회, 만족 같은 최종 결론이 있는가? 있으면 결론을 따른다.
-3. 결론 없이 장점과 단점이 모두 중요하게 나오는가? 그러면 `MIXED`.
+3. 결론 없이 장점과 단점이 모두 중요하게 나오는가? 그러면 `MIXED`. 장점과 단점을 나타내는 표현을 각각 짚을 수 있어야 한다.
 4. 한쪽 평가만 있는가? 그러면 그쪽을 따른다.
 
 ### 헷갈리는 경우
@@ -112,6 +112,7 @@ This dataset is pending manual review and must not be treated as final ground tr
 | 차이나 특징만 적고 좋다/나쁘다는 말이 없음 | `NEUTRAL` | `시향지에 뿌렸을 때랑 피부에 뿌렸을 때가 달라요.` |
 | 돌려 말했지만 대부분 같은 뜻으로 읽음 | 그 뜻 | `진짜 빨랫비누 냄새가 나요. 할머니 댁 화장실 생각남` → `NEGATIVE` |
 | 읽는 사람마다 다르게 해석할 수 있음 | `NEUTRAL` | `다 쓰면 다른 것도 한번 써볼까 해요` |
+| 단점만 두 개 나열함 | `NEGATIVE` | `두 번 뿌리면 과하고 한 번 뿌리면 아쉬워요.` |
 | 비꼬는 칭찬 | 속뜻 | `와 진짜 대단하다ㅋㅋ 뿌린 지 10분 만에 증발` → `NEGATIVE` |
 
 ### 일관성 확인

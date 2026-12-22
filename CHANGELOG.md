@@ -31,6 +31,7 @@
 - `python-inference/evaluation/labeling/batch_02.csv`: 합성 문장 30건 추가 후 직접 판정 완료. 누적 60건. 아직 자동 평가에는 사용하지 않음.
 - 중간 측정(60건): 현재 서비스 방식 28건, KoELECTRA 단독 30건 정답. 중립 15건은 모두 오답이며, 문장 분리 규칙은 혼합 3건을 추가로 맞힌 대신 긍정·부정 5건을 틀리게 바꿈. 200건 확보 후 재확인 예정이며 코드는 변경하지 않음.
 - `python-inference/evaluation/labeling/batch_03.csv`: 합성 문장 30건 추가 후 직접 판정 완료. 누적 90건.
+- `python-inference/evaluation/labeling/batch_04.csv`: 합성 문장 30건 추가 후 직접 판정 완료. 누적 120건.
 - `python-inference/scripts/labeling.py`, `tests/test_labeling.py`: 누락·오타·중복 점검, 재판정 표본 추출, 일치율 계산 추가.
 
 ### 운영 서버 표기 정정
