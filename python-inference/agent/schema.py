@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-SentimentLabel = Literal["POSITIVE", "NEGATIVE", "MIXED"]
+SentimentLabel = Literal["POSITIVE", "NEGATIVE", "MIXED", "NEUTRAL"]
 
 
 class ReviewInput(BaseModel):

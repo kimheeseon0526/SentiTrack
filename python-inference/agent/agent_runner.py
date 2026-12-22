@@ -21,21 +21,23 @@ DEFAULT_TIMEOUT_MS = 20_000
 RETRY_BACKOFF_BASE_SECONDS = 2.0
 
 SYSTEM_PROMPT = (
-    "You are a sentiment re-classification specialist for a perfume/cosmetics review "
-    "platform. A fast local classifier (KoELECTRA) already produced a label for this "
-    "Korean-language review, but its confidence was below the 70% threshold, so its "
-    "judgment is not trusted as-is. Read the review yourself and report your own "
-    "classification. Use POSITIVE for reviews that are net positive, NEGATIVE for "
-    "reviews that are net negative, and MIXED only when the review contains clearly "
-    "separable positive and negative aspects (e.g. good scent but poor longevity). "
-    "Give a short, concrete reason grounded in the review text."
+    "당신은 향수·화장품 리뷰의 감성을 다시 판정하는 전문가입니다. "
+    "빠른 로컬 분류 모델(KoELECTRA)이 이 한국어 리뷰에 라벨을 붙였지만, "
+    "확신도가 70% 기준보다 낮아 그 판정을 그대로 신뢰하지 않습니다. "
+    "리뷰를 직접 읽고 스스로 판정하세요. "
+    "전체적으로 긍정이면 POSITIVE, 전체적으로 부정이면 NEGATIVE를 선택하세요. "
+    "MIXED는 긍정적인 점과 부정적인 점이 뚜렷하게 구분되어 함께 있을 때만 "
+    "선택하세요(예: 향은 좋지만 지속력이 약함). "
+    "뚜렷한 긍정이나 부정 평가 없이 사실만 적었거나, 보통이라고 평가했거나, "
+    "판단을 미룬 리뷰이면 NEUTRAL을 선택하세요. "
+    "판정 이유는 리뷰 내용을 근거로 짧고 구체적으로 한국어로 작성하세요."
 )
 
 
 def _build_user_prompt(review: ReviewInput) -> str:
     return (
-        f"Review text:\n{review.text}\n\n"
-        f"KoELECTRA prediction (untrusted, confidence below threshold): "
+        f"리뷰 원문:\n{review.text}\n\n"
+        f"KoELECTRA 판정(확신도가 기준 미만이므로 참고만 할 것): "
         f"{review.koelectra_label} ({review.koelectra_confidence:.2%})"
     )
 

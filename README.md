@@ -119,7 +119,7 @@ LLM structured output 경로는 2026-07-28에 `google/gemma-4-26b-a4b-it:free` �
 - **DB 계정 정합성**: 운영 DB의 root 계정 비밀번호와 `.env`의 `DB_PASSWORD`가 불일치한다 (앱 계정은 정상 동작하며 마이그레이션 수행에는 지장 없음).
 - **기존 데이터 미재채점**: 버그 수정 이전에 저장된 리뷰(예: id=2)는 재분석하지 않아 여전히 이전 라벨로 남아있다.
 - **MIXED confidence_score**: 절별 확신도가 아니라 원문 전체(baseline) 확신도를 재사용한다.
-- **저신뢰 리뷰 재분류 에이전트**: Gemini API(`gemini-2.5-flash`, 구조화 출력)로 실제 연동 완료. 40건 평가셋 실측: 저신뢰 9건 중 5건 성공 응답(4건은 재시도 후에도 실패해 안전하게 KoELECTRA 라벨로 폴백), correction 2건 / regression 0건, 정확도 0.60 → 0.65. 이전에 쓰던 Anthropic(Claude) 구현은 `python-inference/agent/anthropic_agent_runner.py`에 완전히 동작하는 상태로 보존(현재는 비활성, 향후 provider 비교용).
+- **저신뢰 리뷰 재분류 에이전트**: Gemini API(`gemini-2.5-flash`, 구조화 출력)로 실제 연동 완료. 40건 평가셋 실측: 저신뢰 9건 중 5건 성공 응답(4건은 재시도 후에도 실패해 안전하게 KoELECTRA 라벨로 폴백), correction 2건 / regression 0건, 정확도 0.60 → 0.65. 이 수치는 `NEUTRAL` 선택지 추가와 지시문 한글화 전 결과이며, 변경 후 재측정은 아직 하지 않았다. 이전에 쓰던 Anthropic(Claude) 구현은 `python-inference/agent/anthropic_agent_runner.py`에 완전히 동작하는 상태로 보존(현재는 비활성, 향후 provider 비교용).
 - 보안/운영 점검에서 발견된 나머지 항목은 [`DEPLOYMENT_FIXES.md`](DEPLOYMENT_FIXES.md) 체크리스트로 별도 관리한다.
 
 ## 상세 문서

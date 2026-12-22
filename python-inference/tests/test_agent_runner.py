@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from typing import get_args
 from unittest.mock import MagicMock
 
 import pytest
@@ -9,8 +10,8 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT_DIR))
 
 import agent.agent_runner as agent_runner  # noqa: E402
-from agent.agent_runner import DEFAULT_MAX_RETRIES, MODEL_NAME, run_agent  # noqa: E402
-from agent.schema import AgentDecision, ReviewInput  # noqa: E402
+from agent.agent_runner import DEFAULT_MAX_RETRIES, MODEL_NAME, SYSTEM_PROMPT, run_agent  # noqa: E402
+from agent.schema import AgentDecision, ReviewInput, SentimentLabel  # noqa: E402
 
 
 REVIEW = ReviewInput(
@@ -47,6 +48,19 @@ def test_run_agent_returns_decision_from_parsed_response():
     result = run_agent(REVIEW, client=client)
 
     assert result is decision
+
+
+def test_schema_accepts_neutral_decision():
+    decision = AgentDecision.model_validate_json(
+        '{"label": "NEUTRAL", "reasoning": "The reviewer withholds judgment."}'
+    )
+
+    assert run_agent(REVIEW, client=_client_returning(decision)).label == "NEUTRAL"
+
+
+@pytest.mark.parametrize("label", get_args(SentimentLabel))
+def test_prompt_defines_every_allowed_label(label):
+    assert label in SYSTEM_PROMPT
 
 
 def test_run_agent_uses_expected_model_and_schema_config():
