@@ -33,7 +33,7 @@ frontend (Next.js) → gateway (Fastify) → inference (FastAPI, KoELECTRA)
 
 - 외부 노출: Next.js만 `sentitrack.levelupseon.com`으로 노출
 - 내부망 전용: 게이트웨이, 추론 서버는 외부 도메인 없이 `shared-net` 내부 통신만 사용
-- 기존 EC2의 `nginx-proxy` + `acme-companion` + `shared-net` 구조를 재사용
+- OCI(Oracle Cloud) 인스턴스의 `nginx-proxy` + `acme-companion` + `shared-net` 구조를 재사용
 
 ## 실행 방법 (로컬 개발)
 

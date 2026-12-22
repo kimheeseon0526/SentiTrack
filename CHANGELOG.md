@@ -24,6 +24,17 @@
 - `experiments/llm_sentiment_prompt.py`는 유지. 버전별로 기록된 과거 평가 결과의 재현 기준이고, 캐시가 문구가 아닌 버전 이름으로 구분되어 같은 버전에서 문구만 바꾸면 이전 답을 재사용할 수 있음.
 - DB 저장과 화면은 변경하지 않음. API 키가 없어 실제 Gemini 정확도는 미측정.
 
+### 평가 데이터 확대 준비
+
+- `docs/SENTITRACK_SENTIMENT_LABEL_POLICY.md`: 판정 순서, 헷갈리는 경우, 일관성 확인 방법 추가. 새 기준과 충돌하던 `MIXED` 예시 1개를 제거하고 기존 평가 데이터 3건을 재검토 대상으로 기록. 기존 라벨과 기준 점수는 변경하지 않음.
+- `python-inference/evaluation/labeling/batch_01.csv`: 직접 판정할 합성 문장 30건 추가 후 직접 판정 완료. 기준에 맞춰 바꾼 답은 메모에 1차 판정을 남김.
+- `python-inference/evaluation/labeling/batch_02.csv`: 합성 문장 30건 추가 후 직접 판정 완료. 누적 60건. 아직 자동 평가에는 사용하지 않음.
+- `python-inference/scripts/labeling.py`, `tests/test_labeling.py`: 누락·오타·중복 점검, 재판정 표본 추출, 일치율 계산 추가.
+
+### 운영 서버 표기 정정
+
+- `README.md`: 과거 EC2로 적혀 있던 배포 구조 설명을 현재 운영 환경인 OCI로 정정.
+
 ## 2026-12-18
 
 - `gateway/scripts/audit-catalog.mjs`, `package.json`: DB 없이 계열·특징·브랜드·교차 후보·중복 후보·미확인 값을 집계하는 `catalog:audit` 추가. `--write`로 문서 생성, `--check`로 원본과 일치 검사.
