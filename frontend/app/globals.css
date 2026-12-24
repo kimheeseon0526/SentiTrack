@@ -15,6 +15,9 @@
   --color-mixed-bg: #f7f0e2;
   --color-mixed-border: #d3b676;
   --color-mixed-text: #9c7a2e;
+  --color-neutral-bg: #f0eeeb;
+  --color-neutral-border: #b8afa6;
+  --color-neutral-text: #6f645a;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -331,6 +334,17 @@ textarea {
   flex-shrink: 0;
 }
 
+.ac-badge-neutral {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-neutral-text);
+  background-color: var(--color-neutral-bg);
+  padding: 3px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .ac-text {
   font-size: 14px;
   line-height: 1.65;
@@ -347,7 +361,7 @@ textarea {
   gap: 16px;
 }
 
-.ac-low-confidence {
+.review-note {
   margin: 10px 0 0;
   font-size: 12px;
   color: var(--color-text-secondary);

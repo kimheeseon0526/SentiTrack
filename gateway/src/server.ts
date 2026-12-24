@@ -5,6 +5,7 @@ import pool from "./db.js";
 import { verifyToken } from "./jwt.js";
 import { registerAuthRoutes } from "./authRoutes.js";
 import { toProductDto, type ProductData } from "./productDto.js";
+import { toReviewColumns, toReviewDto, type PredictResult, type ReviewData } from "./reviewDto.js";
 
 const INFERENCE_URL = process.env.INFERENCE_URL ?? "http://inference:8000/predict";
 const PORT = Number(process.env.PORT ?? 4000);
@@ -17,40 +18,9 @@ await app.register(cors, {
 
 await registerAuthRoutes(app);
 
-interface PredictResult {
-  label: string;
-  score: number;
-  model_version: string;
-  latency_ms: number;
-}
-
 interface ProductRow extends mysql.RowDataPacket, ProductData {}
 
-interface ReviewRow extends mysql.RowDataPacket {
-  id: number;
-  product_id: number;
-  user_id: number;
-  review_text: string;
-  sentiment_label: string;
-  confidence_score: number;
-  model_version: string;
-  latency_ms: number;
-  created_at: string;
-}
-
-function toReviewDto(row: ReviewRow) {
-  return {
-    id: row.id,
-    productId: row.product_id,
-    userId: row.user_id,
-    reviewText: row.review_text,
-    sentimentLabel: row.sentiment_label,
-    confidenceScore: Number(row.confidence_score),
-    modelVersion: row.model_version,
-    latencyMs: Number(row.latency_ms),
-    createdAt: row.created_at,
-  };
-}
+interface ReviewRow extends mysql.RowDataPacket, ReviewData {}
 
 function getAuthenticatedUserId(authHeader: string | undefined): number | null {
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -103,7 +73,8 @@ app.get<{ Params: { id: string } }>("/api/products/:id", async (request, reply) 
     }
 
     const [reviewRows] = await pool.query<ReviewRow[]>(
-      `SELECT id, product_id, user_id, review_text, sentiment_label, confidence_score, model_version, latency_ms, created_at
+      `SELECT id, product_id, user_id, review_text, sentiment_label, initial_label, decision_source, decision_reason,
+              input_truncated, confidence_score, model_version, latency_ms, created_at
        FROM sentitrack_reviews
        WHERE product_id = ?
        ORDER BY created_at DESC`,
@@ -174,33 +145,16 @@ app.post<{ Params: { id: string }; Body: { text: string } }>(
     }
 
     try {
-      const [result] = await pool.query(
-        `INSERT INTO sentitrack_reviews
-          (product_id, user_id, review_text, sentiment_label, confidence_score, model_version, latency_ms)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          productId,
-          userId,
-          text,
-          prediction.label,
-          prediction.score,
-          prediction.model_version,
-          prediction.latency_ms,
-        ]
-      );
+      const review = {
+        product_id: productId,
+        user_id: userId,
+        review_text: text,
+        ...toReviewColumns(prediction),
+      };
+      const [result] = await pool.query("INSERT INTO sentitrack_reviews SET ?", [review]);
+      const id = (result as mysql.ResultSetHeader).insertId;
 
-      const insertId = (result as mysql.ResultSetHeader).insertId;
-
-      return reply.status(201).send({
-        id: insertId,
-        productId,
-        userId,
-        reviewText: text,
-        sentimentLabel: prediction.label,
-        confidenceScore: prediction.score,
-        modelVersion: prediction.model_version,
-        latencyMs: prediction.latency_ms,
-      });
+      return reply.status(201).send(toReviewDto({ id, ...review }));
     } catch (error) {
       app.log.error(error, "failed to save review to database");
       return reply.status(500).send({ error: "failed to save review" });
@@ -217,7 +171,8 @@ app.get("/api/me/reviews", async (request, reply) => {
 
   try {
     const [rows] = await pool.query<(ReviewRow & { product_name: string; product_origin: string; scent_category: string })[]>(
-      `SELECT r.id, r.product_id, r.user_id, r.review_text, r.sentiment_label, r.confidence_score,
+      `SELECT r.id, r.product_id, r.user_id, r.review_text, r.sentiment_label, r.initial_label,
+              r.decision_source, r.decision_reason, r.input_truncated, r.confidence_score,
               r.model_version, r.latency_ms, r.created_at,
               p.name AS product_name, p.origin AS product_origin, p.scent_category
        FROM sentitrack_reviews r

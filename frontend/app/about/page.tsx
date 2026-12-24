@@ -30,15 +30,17 @@ export default function AboutPage() {
           <p className="about-text">
             사용자가 리뷰를 남기면, 저희의 자연어 처리 모델이 그 텍스트 안에 담긴 감성의
             방향과 확신도를 실시간으로 분석합니다.{" "}
-            <span className="about-highlight">POSITIVE</span>와{" "}
-            <span className="about-highlight">NEGATIVE</span>로 분류된 결과는 신뢰도 점수와
+            <span className="about-highlight">POSITIVE</span>,{" "}
+            <span className="about-highlight">NEGATIVE</span>,{" "}
+            <span className="about-highlight">MIXED</span>,{" "}
+            <span className="about-highlight">NEUTRAL</span>로 분류된 결과는 신뢰도 점수와
             함께 즉시 제공되며, My Archive에서 모든 기록을 한눈에 확인할 수 있습니다.
           </p>
 
           <h2 className="about-section-title">A Note on Language</h2>
           <p className="about-text">
-            현재 분석 모델은 영어 텍스트에 최적화되어 있습니다. 보다 정확한 감성 분석을
-            위해 영어로 리뷰를 작성해 주세요. 한국어 지원은 준비 중입니다.
+            분석 모델은 한국어 리뷰를 기준으로 동작합니다. 확신도가 낮은 리뷰는 Google Gemini로
+            전송되어 다시 판정될 수 있으므로 개인정보는 적지 마세요.
           </p>
 
           <div className="about-divider" />

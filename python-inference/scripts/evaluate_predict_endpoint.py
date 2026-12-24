@@ -38,14 +38,15 @@ def evaluate_via_predict_endpoint(records: list[dict[str, Any]], client: TestCli
     predictions = []
     for record in records:
         response = client.post("/predict", json={"text": record["text"]})
+        response.raise_for_status()
         body = response.json()
         gold_label = record["overall_label"]
-        predicted_label = body["label"]
-        agent_label = body.get("agent_label")
-        # effective_label is what the system would show if the agent's re-classification
-        # (when it ran) is trusted over the koelectra label -- this is not wired into
-        # main.py's own decision yet, purely a comparison metric for this report.
-        effective_label = agent_label if agent_label is not None else predicted_label
+        # predicted_label is KoELECTRA-only so baseline.json stays comparable;
+        # effective_label is the final label the service stores and shows.
+        predicted_label = body["koelectra_label"]
+        effective_label = body["label"]
+        decision_source = body["decision_source"]
+        agent_label = effective_label if decision_source == "GEMINI" else None
         predictions.append(
             {
                 "id": record["id"],
@@ -56,7 +57,8 @@ def evaluate_via_predict_endpoint(records: list[dict[str, Any]], client: TestCli
                 "is_correct": predicted_label == gold_label,
                 "is_low_confidence": bool(body["is_low_confidence"]),
                 "category": record["category"],
-                "agent_invoked": agent_label is not None,
+                "decision_source": decision_source,
+                "agent_invoked": decision_source != "KOELECTRA",
                 "agent_label": agent_label,
                 "agent_reasoning": body.get("agent_reasoning"),
                 "effective_label": effective_label,
@@ -78,6 +80,9 @@ def agent_intervention_summary(predictions: list[dict[str, Any]]) -> dict[str, A
     ]
     return {
         "agent_invoked_count": len(invoked_rows),
+        "agent_failed_count": sum(
+            1 for row in invoked_rows if row["decision_source"] == "KOELECTRA_FALLBACK"
+        ),
         "low_confidence_count": sum(1 for row in predictions if row["is_low_confidence"]),
         "agent_correction_count": len(corrections),
         "agent_correction_cases": _summarize(corrections),

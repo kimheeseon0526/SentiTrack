@@ -21,12 +21,18 @@ export interface FragranceProfile {
   classificationBasis: string;
 }
 
+export type SentimentLabel = "POSITIVE" | "NEGATIVE" | "MIXED" | "NEUTRAL";
+
 export interface Review {
   id: number;
   productId: number;
   userId: number;
   reviewText: string;
-  sentimentLabel: "POSITIVE" | "NEGATIVE" | "MIXED";
+  sentimentLabel: SentimentLabel;
+  initialLabel: SentimentLabel | null;
+  decisionSource: "KOELECTRA" | "GEMINI" | "KOELECTRA_FALLBACK" | null;
+  decisionReason: string | null;
+  inputTruncated: boolean | null;
   confidenceScore: number;
   modelVersion: string;
   latencyMs: number;

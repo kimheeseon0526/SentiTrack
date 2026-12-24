@@ -142,15 +142,12 @@ def test_combine_clause_predictions_respects_threshold():
     assert combine_clause_predictions("POSITIVE", predictions, 0.7) == "POSITIVE"
 
 
-def test_predictor_exception_falls_back_to_baseline_shape():
+def test_predictor_exception_is_not_hidden_behind_a_label():
     def broken_predictor(text):
         raise RuntimeError("boom")
 
-    result = analyze_clause_sentiment("향은 좋지만 지속력이 별로예요.", broken_predictor)
-
-    assert result["experimental_label"] == result["baseline_label"]
-    assert result["fallback_used"] is True
-    assert result["fallback_reason"].startswith("PREDICTOR_ERROR")
+    with pytest.raises(RuntimeError, match="boom"):
+        analyze_clause_sentiment("향은 좋지만 지속력이 별로예요.", broken_predictor)
 
 
 @pytest.mark.parametrize("text", ["", "   "])

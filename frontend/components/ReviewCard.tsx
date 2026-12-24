@@ -1,6 +1,5 @@
+import ReviewNotes from "@/components/ReviewNotes";
 import { Review } from "@/lib/types";
-
-const LOW_CONFIDENCE_THRESHOLD = 0.7;
 
 const SENTIMENT_STYLES: Record<Review["sentimentLabel"], { bg: string; border: string; text: string }> = {
   POSITIVE: {
@@ -18,11 +17,15 @@ const SENTIMENT_STYLES: Record<Review["sentimentLabel"], { bg: string; border: s
     border: "var(--color-mixed-border)",
     text: "var(--color-mixed-text)",
   },
+  NEUTRAL: {
+    bg: "var(--color-neutral-bg)",
+    border: "var(--color-neutral-border)",
+    text: "var(--color-neutral-text)",
+  },
 };
 
 export default function ReviewCard({ review }: { review: Review }) {
   const sentimentStyle = SENTIMENT_STYLES[review.sentimentLabel];
-  const isLowConfidence = Number(review.confidenceScore) < LOW_CONFIDENCE_THRESHOLD;
 
   return (
     <div
@@ -69,22 +72,11 @@ export default function ReviewCard({ review }: { review: Review }) {
           color: "var(--color-text-secondary)",
         }}
       >
-        <span>확신도 {(Number(review.confidenceScore) * 100).toFixed(1)}%</span>
+        <span>KoELECTRA 확신도 {(Number(review.confidenceScore) * 100).toFixed(1)}%</span>
         <span>{Number(review.latencyMs).toFixed(0)}ms</span>
       </div>
 
-      {isLowConfidence && (
-        <p
-          style={{
-            margin: "10px 0 0",
-            fontSize: "12px",
-            color: "var(--color-text-secondary)",
-            fontStyle: "italic",
-          }}
-        >
-          ⚠ 분석 신뢰도가 낮습니다. 이 모델은 영어 리뷰에 최적화되어 있습니다.
-        </p>
-      )}
+      <ReviewNotes review={review} />
     </div>
   );
 }

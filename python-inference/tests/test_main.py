@@ -24,7 +24,9 @@ def test_predict_positive_review(client_with_model):
     assert body["model_version"] == "jaehyeong/koelectra-base-v3-generalized-sentiment-analysis"
     assert "latency_ms" in body
     assert body["is_low_confidence"] is False
-    assert body["agent_label"] is None
+    assert body["koelectra_label"] == "POSITIVE"
+    assert body["decision_source"] == "KOELECTRA"
+    assert body["input_truncated"] is False
     assert body["agent_reasoning"] is None
 
 
@@ -55,11 +57,13 @@ def test_predict_low_confidence_without_api_key_skips_agent(client_with_model, m
 
     assert response.status_code == 200
     assert body["is_low_confidence"] is True
-    assert body["agent_label"] is None
+    assert body["label"] == "NEGATIVE"
+    assert body["decision_source"] == "KOELECTRA"
     assert body["agent_reasoning"] is None
 
 
-def test_predict_low_confidence_invokes_agent_and_returns_its_fields(client_with_model, monkeypatch):
+@pytest.mark.parametrize("agent_label", ["MIXED", "NEUTRAL"])
+def test_predict_uses_agent_label_as_final_label(client_with_model, monkeypatch, agent_label):
     import main
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
@@ -67,7 +71,7 @@ def test_predict_low_confidence_invokes_agent_and_returns_its_fields(client_with
 
     with patch(
         "main.run_agent",
-        return_value=AgentDecision(label="MIXED", reasoning="Scent liked, longevity criticized."),
+        return_value=AgentDecision(label=agent_label, reasoning="Scent liked, longevity criticized."),
     ) as mock_run_agent:
         response = client_with_model.post("/predict", json={"text": "향은 좋은데 지속력이 별로예요."})
 
@@ -75,10 +79,10 @@ def test_predict_low_confidence_invokes_agent_and_returns_its_fields(client_with
 
     assert response.status_code == 200
     assert body["is_low_confidence"] is True
-    assert body["agent_label"] == "MIXED"
+    assert body["label"] == agent_label
+    assert body["koelectra_label"] == "POSITIVE"
+    assert body["decision_source"] == "GEMINI"
     assert body["agent_reasoning"] == "Scent liked, longevity criticized."
-    # existing fields untouched by the agent path
-    assert body["label"] == "POSITIVE"
     assert body["score"] == pytest.approx(0.55)
     mock_run_agent.assert_called_once()
 
@@ -108,8 +112,39 @@ def test_predict_agent_failure_falls_back_to_koelectra_label(client_with_model, 
 
     assert response.status_code == 200
     assert body["label"] == "POSITIVE"
-    assert body["agent_label"] is None
+    assert body["koelectra_label"] == "POSITIVE"
+    assert body["decision_source"] == "KOELECTRA_FALLBACK"
     assert body["agent_reasoning"] is None
+
+
+@pytest.mark.parametrize(("token_count", "truncated"), [(512, False), (513, True)])
+def test_predict_truncates_every_prediction_and_reports_it(client_with_model, token_count, truncated):
+    import main
+
+    main.sentiment_pipeline.tokenizer.return_value = {"input_ids": [0] * token_count}
+
+    response = client_with_model.post("/predict", json={"text": "향은 좋은데 지속력이 별로예요."})
+
+    assert response.json()["input_truncated"] is truncated
+    assert main.sentiment_pipeline.call_count >= 3
+    for call in main.sentiment_pipeline.call_args_list:
+        assert call.kwargs == {"truncation": True, "max_length": 512}
+
+
+@pytest.mark.parametrize("failing_call", [0, 1])
+def test_predict_inference_error_returns_500_without_label(client_with_model, monkeypatch, failing_call):
+    import main
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    results = [[{"label": "POSITIVE", "score": 0.55}]] * failing_call
+    main.sentiment_pipeline.side_effect = [*results, RuntimeError("tensor size mismatch")]
+
+    with patch("main.run_agent") as mock_run_agent:
+        response = client_with_model.post("/predict", json={"text": "향은 좋은데 지속력이 별로예요."})
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Sentiment inference failed"}
+    mock_run_agent.assert_not_called()
 
 
 def test_predict_mixed_review_is_low_confidence_end_to_end(client_with_model, monkeypatch):

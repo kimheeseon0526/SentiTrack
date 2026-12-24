@@ -110,7 +110,7 @@ export default function ReviewForm({
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="이 향수에 대한 리뷰를 영어로 입력하세요 (예: Smooth and well balanced, would buy again.)"
+        placeholder="이 향수에 대한 리뷰를 입력하세요 (예: 향은 좋은데 지속력이 아쉬워요.)"
         rows={4}
         maxLength={2000}
         disabled={isSubmitting}
@@ -157,6 +157,10 @@ export default function ReviewForm({
           {isSubmitting ? "분석 중..." : "리뷰 등록"}
         </button>
       </div>
+
+      <p className="review-note">
+        확신도가 낮은 리뷰는 Google Gemini로 전송되어 다시 분석될 수 있습니다. 개인정보는 적지 마세요.
+      </p>
 
       {errorMessage && (
         <p style={{ color: "var(--color-negative-text)", fontSize: "13px", marginTop: "8px" }}>

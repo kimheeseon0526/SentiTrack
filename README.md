@@ -2,18 +2,20 @@
 
 ## 향 탐색 카탈로그 개발
 
-실제 향수 30종의 출처와 향 정보, 가격 없는 탐색 화면을 추가했습니다. [카탈로그 적용·검증 안내](docs/FRAGRANCE_CATALOG.md)와 [공식 출처 목록](docs/FRAGRANCE_SOURCES.md)을 참고하세요. 기존 DB에는 migration 004~005를 먼저 적용해야 합니다. 현재 개발 변경의 실제 DB 적용·운영 배포는 아직 수행하지 않았습니다.
+실제 향수 30종의 출처와 향 정보, 가격 없는 탐색 화면을 추가했습니다. [카탈로그 적용·검증 안내](docs/FRAGRANCE_CATALOG.md)와 [공식 출처 목록](docs/FRAGRANCE_SOURCES.md)을 참고하세요. 기존 DB에는 migration 004~006을 먼저 적용해야 합니다. 현재 개발 변경의 실제 DB 적용·운영 배포는 아직 수행하지 않았습니다.
 
-글로벌 쇼핑몰(향수 커머스)용 실시간 리뷰 감성 모니터. 리뷰가 등록되는 즉시 감성(POSITIVE/NEGATIVE/MIXED)을 추론해 기록하고, 사용자별 아카이브에서 선호/비선호 향을 통계로 보여준다.
+글로벌 쇼핑몰(향수 커머스)용 실시간 리뷰 감성 모니터. 리뷰가 등록되는 즉시 감성(POSITIVE/NEGATIVE/MIXED/NEUTRAL)을 추론해 기록하고, 사용자별 아카이브에서 선호/비선호 향을 통계로 보여준다.
 
 ## 주요 기능
 
-- 상품별 리뷰 작성과 감성 자동 분류 (POSITIVE / NEGATIVE / MIXED)
+- 상품별 리뷰 작성과 감성 자동 분류 (POSITIVE / NEGATIVE / MIXED / NEUTRAL). KoELECTRA 경로는 NEUTRAL을 만들지 못하며, NEUTRAL은 Gemini 재판정에서만 나온다.
 - 대조·혼합 문장("향은 좋은데 지속력이 별로예요")을 절 단위로 분리해 MIXED로 판별
 - 이메일 인증 기반 회원가입/로그인 (JWT)
 - 로그인 사용자의 리뷰 아카이브 — 선호/비선호 향 카테고리 통계
 - MLflow를 통한 추론 요청 로깅 (모델명, confidence, latency)
-- (옵트인) confidence 70% 미만 저신뢰 리뷰는 Gemini API(`gemini-2.5-flash`)로 재분류를 시도 — `GEMINI_API_KEY`가 없으면 자동으로 건너뛰고 기존 KoELECTRA 라벨만 사용
+- (옵트인) confidence 70% 미만 저신뢰 리뷰는 Gemini API(`gemini-3.5-flash-lite`)로 재판정하고, 성공하면 그 라벨을 최종 라벨로 저장·표시. 키가 없거나 호출이 실패하면 KoELECTRA 라벨을 유지
+- 판정 전 라벨, 판정 경로(`KOELECTRA` / `GEMINI` / `KOELECTRA_FALLBACK`), 판정 이유, 입력 절단 여부를 리뷰와 함께 저장
+- 512토큰을 넘는 리뷰는 KoELECTRA가 앞부분만 분석하고 그 사실을 표시. 추론이 실패하면 라벨을 만들지 않고 오류로 처리
 
 ## 기술 스택과 서비스 구조
 
@@ -119,8 +121,10 @@ LLM structured output 경로는 2026-07-28에 `google/gemma-4-26b-a4b-it:free` �
 - **DB 계정 정합성**: 운영 DB의 root 계정 비밀번호와 `.env`의 `DB_PASSWORD`가 불일치한다 (앱 계정은 정상 동작하며 마이그레이션 수행에는 지장 없음).
 - **기존 데이터 미재채점**: 버그 수정 이전에 저장된 리뷰(예: id=2)는 재분석하지 않아 여전히 이전 라벨로 남아있다.
 - **MIXED confidence_score**: 절별 확신도가 아니라 원문 전체(baseline) 확신도를 재사용한다.
-- **저신뢰 리뷰 재분류 에이전트**: Gemini API(`gemini-2.5-flash`, 구조화 출력)로 실제 연동 완료. 40건 평가셋 실측: 저신뢰 9건 중 5건 성공 응답(4건은 재시도 후에도 실패해 안전하게 KoELECTRA 라벨로 폴백), correction 2건 / regression 0건, 정확도 0.60 → 0.65. 이 수치는 `NEUTRAL` 선택지 추가와 지시문 한글화 전 결과이며, 변경 후 재측정은 아직 하지 않았다. 이전에 쓰던 Anthropic(Claude) 구현은 `python-inference/agent/anthropic_agent_runner.py`에 완전히 동작하는 상태로 보존(현재는 비활성, 향후 provider 비교용).
+- **저신뢰 리뷰 재분류 에이전트**: 최종 라벨·DB·화면까지 연결했다. 현재 모델은 `gemini-3.5-flash-lite`이며 이 모델의 정확도는 **미측정**이다. 과거 `gemini-2.5-flash`로 측정한 40건 결과: 저신뢰 9건 중 5건 성공 응답(4건은 재시도 후에도 실패해 안전하게 KoELECTRA 라벨로 폴백), correction 2건 / regression 0건, 정확도 0.60 → 0.65. 이 수치는 `NEUTRAL` 선택지 추가와 지시문 한글화 전 결과이며, 현재 정확도로 해석하면 안 된다. 호출은 최대 10초(연결·읽기 단계별 제한)이며 재시도하지 않는다. 무료 등급은 입력 내용이 Google 제품 개선에 쓰일 수 있어 입력 화면에 안내한다. 운영 키 등록과 배포는 아직 하지 않았다. 이전에 쓰던 Anthropic(Claude) 구현은 `python-inference/agent/anthropic_agent_runner.py`에 완전히 동작하는 상태로 보존(현재는 비활성, 향후 provider 비교용).
 - 보안/운영 점검에서 발견된 나머지 항목은 [`DEPLOYMENT_FIXES.md`](DEPLOYMENT_FIXES.md) 체크리스트로 별도 관리한다.
+
+- **긴 리뷰**: KoELECTRA는 앞 512토큰만 읽으므로 결론이 끝에 있으면 놓칠 수 있다. 수정 전에는 한도를 넘으면 오류를 숨기고 `NEGATIVE`, 확신도 `0`으로 저장했다. 운영 DB에 이런 리뷰가 있는지는 확인하지 않았다.
 
 ## 상세 문서
 

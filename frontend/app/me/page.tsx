@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
+import ReviewNotes from "@/components/ReviewNotes";
 import { MyReview } from "@/lib/types";
 import { getScentGradient } from "@/lib/scentColor";
 
@@ -26,6 +27,11 @@ const SENTIMENT_COLORS: Record<MyReview["sentimentLabel"], { bg: string; border:
     bg: "var(--color-mixed-bg)",
     border: "var(--color-mixed-border)",
     text: "var(--color-mixed-text)",
+  },
+  NEUTRAL: {
+    bg: "var(--color-neutral-bg)",
+    border: "var(--color-neutral-border)",
+    text: "var(--color-neutral-text)",
   },
 };
 
@@ -116,6 +122,7 @@ export default function MyArchivePage() {
   const positiveCount = reviews.filter((r) => r.sentimentLabel === "POSITIVE").length;
   const negativeCount = reviews.filter((r) => r.sentimentLabel === "NEGATIVE").length;
   const mixedCount = reviews.filter((r) => r.sentimentLabel === "MIXED").length;
+  const neutralCount = reviews.filter((r) => r.sentimentLabel === "NEUTRAL").length;
   const favoriteScents = computeScentStats(reviews, "POSITIVE");
   const dislikedScents = computeScentStats(reviews, "NEGATIVE");
 
@@ -201,6 +208,14 @@ export default function MyArchivePage() {
                   <span style={statLabelStyle}>혼합 리뷰</span>
                 </div>
               )}
+              {neutralCount > 0 && (
+                <div style={statBoxStyle}>
+                  <span style={{ ...statNumberStyle, color: "var(--color-neutral-text)" }}>
+                    {neutralCount}
+                  </span>
+                  <span style={statLabelStyle}>중립 리뷰</span>
+                </div>
+              )}
             </div>
 
             <div style={{ marginBottom: "28px" }}>
@@ -250,6 +265,7 @@ export default function MyArchivePage() {
                   </span>
                 </p>
                 <p style={{ margin: "6px 0 0", lineHeight: 1.6 }}>{review.reviewText}</p>
+                <ReviewNotes review={review} />
               </div>
             ))}
           </section>

@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 SentimentLabel = Literal["POSITIVE", "NEGATIVE", "MIXED", "NEUTRAL"]
+DecisionSource = Literal["KOELECTRA", "GEMINI", "KOELECTRA_FALLBACK"]
 
 
 class ReviewInput(BaseModel):

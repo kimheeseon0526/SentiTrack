@@ -35,7 +35,7 @@ async function main() {
   });
   try {
     if (process.argv.includes('--apply')) {
-      for (const name of ['004_add_fragrance_catalog.sql', '005_seed_verified_fragrances.sql']) {
+      for (const name of ['004_add_fragrance_catalog.sql', '005_seed_verified_fragrances.sql', '006_add_review_decision.sql']) {
         const sql = readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8');
         for (const statement of splitMigration(sql)) await db.query(statement);
         console.log(`Applied ${name}`);

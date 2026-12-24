@@ -33,6 +33,8 @@ services:
   inference:
     image: kimheeseon/sentitrack-inference:latest
     container_name: sentitrack-inference
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     expose:
       - "8000"
     volumes:

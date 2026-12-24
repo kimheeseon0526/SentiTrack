@@ -164,103 +164,90 @@ def analyze_clause_sentiment(
     confidence_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
     clause_normalizer: Callable[[str], str] | None = None,
 ) -> dict[str, Any]:
-    baseline_prediction = {"label": "NEGATIVE", "confidence": 0.0}
-    try:
-        baseline_prediction = normalize_prediction(predictor(text))
-        baseline_label = baseline_prediction["label"]
-        baseline_confidence = baseline_prediction["confidence"]
-        raw_clauses = split_contrast_clauses(text)
-        contrast_detected = len(raw_clauses) >= 2
+    baseline_prediction = normalize_prediction(predictor(text))
+    baseline_label = baseline_prediction["label"]
+    baseline_confidence = baseline_prediction["confidence"]
+    raw_clauses = split_contrast_clauses(text)
+    contrast_detected = len(raw_clauses) >= 2
 
-        if not contrast_detected:
-            return _fallback_result(
-                text,
-                baseline_label,
-                baseline_confidence,
-                False,
-                [],
-                "NO_CONTRAST",
-            )
-
-        if len(raw_clauses) < 2 or any(not is_valid_clause(clause) for clause in raw_clauses):
-            return _fallback_result(
-                text,
-                baseline_label,
-                baseline_confidence,
-                True,
-                [],
-                "INVALID_CLAUSE_SPLIT",
-            )
-
-        clause_predictions = []
-        for clause in raw_clauses:
-            normalized_text = clause_normalizer(clause) if clause_normalizer is not None else clause
-            normalization_applied = clause_normalizer is not None and normalized_text != clause
-
-            normalized_prediction = normalize_prediction(predictor(normalized_text))
-            raw_text_prediction = (
-                normalize_prediction(predictor(clause)) if normalization_applied else normalized_prediction
-            )
-
-            prediction, prediction_source = _select_clause_prediction(
-                raw_text_prediction,
-                normalized_prediction,
-                normalization_applied,
-                confidence_threshold,
-            )
-
-            clause_predictions.append(
-                {
-                    "text": clause,
-                    "normalized_text": normalized_text if clause_normalizer is not None else None,
-                    "label": prediction["label"],
-                    "confidence": prediction["confidence"],
-                    "raw_label": prediction.get("raw_label"),
-                    "raw_text_prediction": {
-                        "label": raw_text_prediction["label"],
-                        "confidence": raw_text_prediction["confidence"],
-                    },
-                    "normalized_text_prediction": {
-                        "label": normalized_prediction["label"],
-                        "confidence": normalized_prediction["confidence"],
-                    },
-                    "prediction_source": prediction_source,
-                }
-            )
-
-        experimental_label = combine_clause_predictions(
-            baseline_label,
-            clause_predictions,
-            confidence_threshold,
-        )
-        fallback_reason = None
-        if experimental_label == baseline_label and {
-            prediction["label"] for prediction in clause_predictions
-        } == set(SUPPORTED_LABELS):
-            fallback_reason = "LOW_CONFIDENCE_MIXED_CANDIDATE"
-
-        return {
-            "text": text,
-            "baseline_label": baseline_label,
-            "baseline_confidence": baseline_confidence,
-            "contrast_detected": contrast_detected,
-            "clauses": clause_predictions,
-            "experimental_label": experimental_label,
-            "analysis_method": ANALYSIS_METHOD,
-            "fallback_used": fallback_reason is not None,
-            "fallback_reason": fallback_reason,
-        }
-    except Exception as exc:
-        baseline_label = baseline_prediction.get("label", "NEGATIVE")
-        baseline_confidence = baseline_prediction.get("confidence", 0.0)
+    if not contrast_detected:
         return _fallback_result(
             text,
             baseline_label,
             baseline_confidence,
-            has_contrast_expression(text),
+            False,
             [],
-            f"PREDICTOR_ERROR: {exc}",
+            "NO_CONTRAST",
         )
+
+    if len(raw_clauses) < 2 or any(not is_valid_clause(clause) for clause in raw_clauses):
+        return _fallback_result(
+            text,
+            baseline_label,
+            baseline_confidence,
+            True,
+            [],
+            "INVALID_CLAUSE_SPLIT",
+        )
+
+    clause_predictions = []
+    for clause in raw_clauses:
+        normalized_text = clause_normalizer(clause) if clause_normalizer is not None else clause
+        normalization_applied = clause_normalizer is not None and normalized_text != clause
+
+        normalized_prediction = normalize_prediction(predictor(normalized_text))
+        raw_text_prediction = (
+            normalize_prediction(predictor(clause)) if normalization_applied else normalized_prediction
+        )
+
+        prediction, prediction_source = _select_clause_prediction(
+            raw_text_prediction,
+            normalized_prediction,
+            normalization_applied,
+            confidence_threshold,
+        )
+
+        clause_predictions.append(
+            {
+                "text": clause,
+                "normalized_text": normalized_text if clause_normalizer is not None else None,
+                "label": prediction["label"],
+                "confidence": prediction["confidence"],
+                "raw_label": prediction.get("raw_label"),
+                "raw_text_prediction": {
+                    "label": raw_text_prediction["label"],
+                    "confidence": raw_text_prediction["confidence"],
+                },
+                "normalized_text_prediction": {
+                    "label": normalized_prediction["label"],
+                    "confidence": normalized_prediction["confidence"],
+                },
+                "prediction_source": prediction_source,
+            }
+        )
+
+    experimental_label = combine_clause_predictions(
+        baseline_label,
+        clause_predictions,
+        confidence_threshold,
+    )
+    fallback_reason = None
+    if experimental_label == baseline_label and {
+        prediction["label"] for prediction in clause_predictions
+    } == set(SUPPORTED_LABELS):
+        fallback_reason = "LOW_CONFIDENCE_MIXED_CANDIDATE"
+
+    return {
+        "text": text,
+        "baseline_label": baseline_label,
+        "baseline_confidence": baseline_confidence,
+        "contrast_detected": contrast_detected,
+        "clauses": clause_predictions,
+        "experimental_label": experimental_label,
+        "analysis_method": ANALYSIS_METHOD,
+        "fallback_used": fallback_reason is not None,
+        "fallback_reason": fallback_reason,
+    }
 
 
 def _fallback_result(

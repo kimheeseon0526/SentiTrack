@@ -23,11 +23,12 @@ def format_markdown(report: dict) -> str:
         "",
         f"- `gemini_api_key_configured`: {metadata['gemini_api_key_configured']}",
         f"- `low_confidence_count`: {agent['low_confidence_count']} (reviews eligible for agent re-analysis)",
-        f"- `agent_invoked_count`: {agent['agent_invoked_count']} (agent call actually returned a decision)",
+        f"- `agent_invoked_count`: {agent['agent_invoked_count']} (agent calls attempted)",
+        f"- `agent_failed_count`: {agent['agent_failed_count']} (attempts that fell back to KoELECTRA)",
         f"- `agent_correction_count`: {agent['agent_correction_count']} (koelectra was wrong, agent fixed it)",
         f"- `agent_regression_count`: {agent['agent_regression_count']} (koelectra was right, agent made it wrong)",
         f"- `overall_accuracy_4class` (koelectra-only): {report['overall_accuracy_4class']}",
-        f"- `effective_overall_accuracy_4class` (agent label used where available): {agent['effective_overall_accuracy_4class']}",
+        f"- `effective_overall_accuracy_4class` (final label): {agent['effective_overall_accuracy_4class']}",
         f"- `accuracy_delta_4class`: {agent['accuracy_delta_4class']}",
     ]
     if agent["agent_correction_cases"]:

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ReviewNotes from "@/components/ReviewNotes";
 import { Review } from "@/lib/types";
 
 type ArchiveReview = Review & { productName?: string };
@@ -7,11 +8,10 @@ const BADGE_CLASS: Record<Review["sentimentLabel"], string> = {
   POSITIVE: "ac-badge-positive",
   NEGATIVE: "ac-badge-negative",
   MIXED: "ac-badge-mixed",
+  NEUTRAL: "ac-badge-neutral",
 };
 
 export default function ArchiveCard({ review }: { review: ArchiveReview }) {
-  const isLowConfidence = review.confidenceScore < 0.7;
-
   const dateLabel = review.createdAt
     ? new Date(review.createdAt).toLocaleDateString("ko-KR", {
         year: "numeric",
@@ -32,16 +32,12 @@ export default function ArchiveCard({ review }: { review: ArchiveReview }) {
       <p className="ac-text">{review.reviewText}</p>
 
       <div className="ac-footer">
-        <span>확신도 {(review.confidenceScore * 100).toFixed(1)}%</span>
+        <span>KoELECTRA 확신도 {(review.confidenceScore * 100).toFixed(1)}%</span>
         <span>{Number(review.latencyMs).toFixed(0)}ms</span>
         {dateLabel && <span>{dateLabel}</span>}
       </div>
 
-      {isLowConfidence && (
-        <p className="ac-low-confidence">
-          ⚠ 분석 신뢰도가 낮습니다. 이 모델은 영어 리뷰에 최적화되어 있어요.
-        </p>
-      )}
+      <ReviewNotes review={review} />
     </div>
   );
 }

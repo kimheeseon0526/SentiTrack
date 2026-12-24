@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 2026-12-24
+
+### 저신뢰 리뷰 Gemini 재판정을 최종 라벨·DB·화면까지 연결
+
+- `python-inference/main.py`, `agent/schema.py`: Gemini 판정이 성공하면 최종 `label`로 사용. 응답에 `koelectra_label`, `decision_source`, `input_truncated` 추가, 중복되는 `agent_label` 제거. 키가 없으면 호출하지 않고 `KOELECTRA`, 호출이 실패하면 `KOELECTRA_FALLBACK`으로 구분.
+- `python-inference/agent/agent_runner.py`: 종료 절차에 들어간 `gemini-2.5-flash`를 `gemini-3.5-flash-lite`로 변경. 재시도를 없애고 제한 시간을 20초에서 10초로 줄여 최대 대기를 약 94초에서 약 10초로 단축(연결·읽기 단계별 제한이라 엄격한 상한은 아님). 실패 시 예외 종류와 상태 코드만 로그에 기록. Gemini 3 계열 권장에 따라 `temperature=0` 제거.
+- `python-inference/main.py`, `experiments/clause_sentiment.py`: 512토큰을 넘는 입력이 내부 오류를 숨기고 `NEGATIVE`, 확신도 0으로 반환되던 문제 수정. 전체 문장과 절별 예측에 절단을 적용하고, 추론 실패는 HTTP 500으로 처리.
+- `python-inference/scripts/evaluate_predict_endpoint.py`, `summarize_agent_run.py`: KoELECTRA 단독 정확도와 최종 정확도를 새 응답 필드로 구분하고 호출 실패 건수 추가. `baseline.json`은 변경하지 않음.
+- `gateway/migrations/006_add_review_decision.sql`: 판정 전 라벨, 판정 경로, 판정 이유, 절단 여부 컬럼 추가. 기존 리뷰는 과거 경로를 알 수 없어 `NULL` 유지. `migrate-catalog.mjs`의 적용 목록에도 추가.
+- `gateway/src/reviewDto.ts`, `server.ts`: 새 필드를 저장하고 상품·내 리뷰·등록 응답에 전달.
+- `frontend`: `NEUTRAL` 표시, Gemini 재판정·실패·절단 안내(`ReviewNotes.tsx`), 확신도를 KoELECTRA 값으로 명시. 한국어 모델을 영어 전용으로 안내하던 문구 수정, 리뷰가 Google로 전송될 수 있다는 안내 추가.
+- `docker-compose.prod.yml`, `deploy.yml`: `GEMINI_API_KEY`를 추론 컨테이너까지 전달. 없어도 배포와 서비스는 동작.
+- 검증: pytest 209개, gateway 13개, gateway/frontend build, 회귀 검사 7개 통과. KoELECTRA 단독 정확도 0.60, 키가 없는 실행의 최종 정확도 0.60.
+- 검증(임시 MySQL 8.4, 실제 KoELECTRA, 가짜 Gemini 서버): migration 001~006 3회 반복 적용과 기존 리뷰 보존, 고신뢰·재판정·429·응답 지연·긴 입력의 등록부터 화면까지 확인. 응답 지연 시 등록에 11.7초 소요. 추론 서버 중단 시 502를 반환하고 저장하지 않음.
+- 미측정·미검증: 실제 Gemini 호출과 정확도, 운영과 같은 MySQL 8.0, 운영 배포, 모바일 화면. 새 `NEUTRAL` 리뷰가 저장된 뒤 프론트엔드만 이전 버전으로 되돌리면 상품 페이지 오류 가능.
+
 ## 2026-12-22
 
 - `.github/workflows/deploy.yml`: 앱 컨테이너를 먼저 교체한 뒤 migration을 실행하던 순서를 DB 준비 → migration → 앱 교체로 변경. 새 API가 아직 없는 컬럼을 조회하는 문제를 막고, migration 실패 시 기존 앱을 유지하기 위함.
