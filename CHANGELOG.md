@@ -26,6 +26,7 @@
 - `python-inference/evaluation/labeling/batch_01_retest.csv`, `batch_02_retest.csv`: 2일 뒤 같은 사람이 이전 답을 보지 않고 12건을 재판정. 11건 일치(92%). 이 중 2건은 라벨 기준 문서에 예시로 실린 문장이라 완전히 독립적인 확인은 아님.
 - `b01-08`은 혼합에서 중립으로 달라졌으나, 배송과 제품 상태의 평가가 엇갈리면 혼합으로 보는 기존 기준에 따라 원래 라벨 유지.
 - `python-inference/evaluation/labeling/batch_05.csv`: 합성 문장 30건 추가 후 직접 판정 완료. 기준에 맞춰 바꾼 4건은 메모에 1차 판정을 남김. 누적 150건.
+- `python-inference/evaluation/labeling/batch_06.csv`: 합성 문장 25건 추가 후 직접 판정 완료. 누적 175건. 부족한 혼합과 부정 후보를 늘려 구성했으므로 전체 정확도는 라벨 비율의 영향을 받음.
 
 ## 2026-12-22
 
