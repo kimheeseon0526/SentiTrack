@@ -21,6 +21,11 @@
 - `README.md`: `gemini-3.5-flash-lite` 측정 결과 반영. 커밋 `3fa4880`을 GitHub Actions 수동 평가로 1회 실행(합성 40건): 저신뢰 9건 호출, 실패 0건, correction 7건, regression 0건, 정확도 0.60 → 0.775. 위 항목의 "미측정" 중 실제 Gemini 호출과 정확도는 이 결과로 대체.
 - 남은 오답 9건(혼합 4건, 중립 5건)은 모두 confidence 70% 이상이라 재판정 대상이 아니었음. `baseline.json`은 변경하지 않음.
 
+### 감성 평가 데이터 재판정
+
+- `python-inference/evaluation/labeling/batch_01_retest.csv`, `batch_02_retest.csv`: 2일 뒤 같은 사람이 이전 답을 보지 않고 12건을 재판정. 11건 일치(92%). 이 중 2건은 라벨 기준 문서에 예시로 실린 문장이라 완전히 독립적인 확인은 아님.
+- `b01-08`은 혼합에서 중립으로 달라졌으나, 배송과 제품 상태의 평가가 엇갈리면 혼합으로 보는 기존 기준에 따라 원래 라벨 유지.
+
 ## 2026-12-22
 
 - `.github/workflows/deploy.yml`: 앱 컨테이너를 먼저 교체한 뒤 migration을 실행하던 순서를 DB 준비 → migration → 앱 교체로 변경. 새 API가 아직 없는 컬럼을 조회하는 문제를 막고, migration 실패 시 기존 앱을 유지하기 위함.
