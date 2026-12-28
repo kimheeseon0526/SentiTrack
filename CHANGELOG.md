@@ -6,6 +6,15 @@
 
 - `python-inference/evaluation/labeling/batch_07.csv`: 합성 문장 25건 직접 판정 완료. 기준에 맞춰 바꾼 4건은 메모에 1차 판정을 남김. 누적 200건(긍정·부정·혼합·중립 각 50건). 아직 자동 평가에는 사용하지 않음.
 
+### 기존 평가 데이터 3건 라벨 수정과 기준 점수 재측정
+
+- `python-inference/evaluation/sentiment_eval_reviews.jsonl`: 라벨 기준과 맞지 않던 3건 수정. `eval-008` 긍정 → 중립, `eval-023` 혼합 → 긍정, `eval-030` 혼합 → 부정. 이전 라벨과 이유는 `note`에 남김. `aspects`와 `category`는 변경하지 않음. `sentiment_eval_representative_12.jsonl`의 `eval-023`도 동일하게 수정.
+- `python-inference/evaluation/baseline.json`: 수정한 라벨로 재측정한 값으로 갱신. 전체 정확도 0.60 → 0.525, 긍정·부정 정확도 1.0 → 0.905, 절 정규화 실험의 혼합 recall 0.30 → 0.25, 잘못된 혼합 판정 0 → 1건, 회귀 0 → 1건. 모델과 코드는 변경하지 않았고 정답만 바뀐 결과.
+- 문장 분리 규칙이 `eval-023`, `eval-030`을 혼합으로 판정해 오답이 됨. 규칙은 200건 측정 후 결정하기로 하고 유지.
+- `README.md`, `docs/SENTITRACK_SENTIMENT_LABEL_POLICY.md`: 수정 전후 수치와 재검토 결과 반영. 수정한 라벨로 계산한 Gemini 포함 정확도는 0.70(28/40)이며 재호출한 결과는 아님.
+- 검증(Python 3.11, CI와 같은 고정 버전): 이전 라벨로 실행하면 이전 기준 점수가 그대로 재현됨. 새 기준 점수로 회귀 검사 7개, pytest 209개 통과.
+- `.gitignore`: 로컬 평가용 Python 가상환경 `.venv/` 제외.
+
 ## 2026-12-24
 
 ### 저신뢰 리뷰 Gemini 재판정을 최종 라벨·DB·화면까지 연결

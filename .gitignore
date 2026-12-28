@@ -12,6 +12,7 @@ dist/
 .next/
 
 # Python
+.venv/
 __pycache__/
 *.pyc
 *.pyo
