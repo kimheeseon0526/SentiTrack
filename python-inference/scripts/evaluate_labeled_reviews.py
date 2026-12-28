@@ -122,7 +122,7 @@ def format_holdout_markdown(report: dict[str, Any]) -> str:
         f"## 최종 확인용 {report['total']}건 (서비스와 같은 방식)",
         "",
         f"- 최종 정답: **{report['final_correct']}/{report['total']}** (KoELECTRA 단독 {report['koelectra_correct']})",
-        f"- Gemini 호출: {agent['agent_invoked_count']}건, 실패: {agent['agent_failed_count']}건 (재시도 없음)",
+        f"- Gemini 호출: {agent['agent_invoked_count']}건, 실패: {agent['agent_failed_count']}건 (503만 1회 재시도)",
         f"- 고친 건수: {agent['agent_correction_count']}, 망가뜨린 건수: {agent['agent_regression_count']}",
         "",
         "| 정답 라벨 | 맞힘 | 전체 | precision | recall |",

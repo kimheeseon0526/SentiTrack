@@ -87,6 +87,35 @@ def test_run_agent_failure_is_logged_without_retry_or_message(error, caplog):
     assert "network down" not in caplog.text
 
 
+def _unavailable_error() -> APIError:
+    return APIError(503, {"error": {"status": "UNAVAILABLE", "message": "overloaded"}})
+
+
+def test_run_agent_retries_503_once_then_succeeds(monkeypatch):
+    sleep = MagicMock()
+    monkeypatch.setattr(agent_runner.time, "sleep", sleep)
+    decision = AgentDecision(label="NEUTRAL", reasoning="사실만 적음")
+    client = _client_returning(decision)
+    client.models.generate_content.side_effect = [
+        _unavailable_error(),
+        client.models.generate_content.return_value,
+    ]
+
+    assert run_agent(REVIEW, client=client) is decision
+    sleep.assert_called_once_with(agent_runner.RETRY_DELAY_SECONDS)
+
+
+def test_run_agent_gives_up_after_second_503(monkeypatch):
+    sleep = MagicMock()
+    monkeypatch.setattr(agent_runner.time, "sleep", sleep)
+    client = MagicMock()
+    client.models.generate_content.side_effect = _unavailable_error()
+
+    assert run_agent(REVIEW, client=client) is None
+    assert client.models.generate_content.call_count == 2
+    sleep.assert_called_once()
+
+
 def test_run_agent_limits_waiting_time(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     client_class = MagicMock()

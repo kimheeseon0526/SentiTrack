@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 
 from google import genai
 from google.genai import types
@@ -15,8 +16,11 @@ from .schema import AgentDecision, ReviewInput
 
 MODEL_NAME = "gemini-3.5-flash-lite"
 MAX_OUTPUT_TOKENS = 1024
-# The user waits for this call while submitting a review, so there is no retry.
+# The user waits for this call while submitting a review, so only 503 is retried, once.
+# The SDK's own retry_options would also repeat timeouts, doubling the longest wait.
 TIMEOUT_MS = 10_000
+MAX_ATTEMPTS = 2
+RETRY_DELAY_SECONDS = 1.0
 
 logger = logging.getLogger(__name__)
 
@@ -58,31 +62,37 @@ def run_agent(
     if client is None and not is_agent_configured():
         return None
 
-    try:
-        if client is None:
-            client = genai.Client(
-                api_key=os.environ["GEMINI_API_KEY"],
-                http_options=types.HttpOptions(timeout=TIMEOUT_MS),
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            if client is None:
+                client = genai.Client(
+                    api_key=os.environ["GEMINI_API_KEY"],
+                    http_options=types.HttpOptions(timeout=TIMEOUT_MS),
+                )
+            response = client.models.generate_content(
+                model=MODEL_NAME,
+                contents=_build_user_prompt(review),
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT,
+                    response_mime_type="application/json",
+                    response_schema=AgentDecision,
+                    max_output_tokens=MAX_OUTPUT_TOKENS,
+                ),
             )
-        response = client.models.generate_content(
-            model=MODEL_NAME,
-            contents=_build_user_prompt(review),
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                response_mime_type="application/json",
-                response_schema=AgentDecision,
-                max_output_tokens=MAX_OUTPUT_TOKENS,
-            ),
-        )
-        # The SDK validates against response_schema and leaves .parsed as None on failure.
-        if isinstance(response.parsed, AgentDecision):
-            return response.parsed
-    except Exception as exc:
-        # Only the type and status code: exception messages can carry request details.
-        logger.warning(
-            "gemini call failed: type=%s code=%s", type(exc).__name__, getattr(exc, "code", None)
-        )
-        return None
-
-    logger.warning("gemini call failed: type=UnparsableResponse")
+            # The SDK validates against response_schema and leaves .parsed as None on failure.
+            if isinstance(response.parsed, AgentDecision):
+                return response.parsed
+            logger.warning("gemini call failed: type=UnparsableResponse")
+            return None
+        except Exception as exc:
+            code = getattr(exc, "code", None)
+            # Only the type and status code: exception messages can carry request details.
+            logger.warning(
+                "gemini call failed: type=%s code=%s attempt=%d",
+                type(exc).__name__, code, attempt + 1,
+            )
+            if code != 503:
+                return None
+            if attempt + 1 < MAX_ATTEMPTS:
+                time.sleep(RETRY_DELAY_SECONDS)
     return None
