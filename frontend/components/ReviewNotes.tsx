@@ -1,6 +1,6 @@
 import { Review } from "@/lib/types";
 
-const LOW_CONFIDENCE_THRESHOLD = 0.7;
+const LOW_CONFIDENCE_THRESHOLD = 0.9;
 
 function decisionNote(review: Review): string | null {
   if (review.decisionSource === "GEMINI") {

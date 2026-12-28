@@ -84,7 +84,6 @@ def simulate_thresholds(predictions: list[dict[str, Any]]) -> list[dict[str, Any
             "final_correct": 0,
             "fixed": 0,
             "broke": 0,
-            "final_correct_without_clause_split": 0,
         }
         for row in predictions:
             sent = row["confidence"] < threshold
@@ -95,9 +94,6 @@ def simulate_thresholds(predictions: list[dict[str, Any]]) -> list[dict[str, Any
             result["final_correct"] += after
             result["fixed"] += after and not before
             result["broke"] += before and not after
-            result["final_correct_without_clause_split"] += (
-                agent_label or row["whole_text_label"]
-            ) == row["gold_label"]
         results.append(result)
     return results
 
@@ -108,15 +104,14 @@ def format_agent_markdown(report: dict[str, Any]) -> str:
         "",
         f"- 첫 시도 실패: {report['agent_first_attempt_failures']}건, 재시도 후에도 실패: {report['agent_final_failures']}건",
         "",
-        "| 호출 기준 | 호출 | 최종 정답 | 고친 건수 | 망가뜨린 건수 | 문장 분리 규칙을 껐을 때 정답 |",
-        "|---|---|---|---|---|---|",
+        "| 호출 기준 | 호출 | 최종 정답 | 고친 건수 | 망가뜨린 건수 |",
+        "|---|---|---|---|---|",
     ]
     names = {0.0: "호출 안 함", 1.01: "전부 호출"}
     for row in report["agent_thresholds"]:
         name = names.get(row["threshold"], f"확신도 {row['threshold']:.0%} 미만")
         lines.append(
-            f"| {name} | {row['calls']} | {row['final_correct']} | {row['fixed']} | {row['broke']} "
-            f"| {row['final_correct_without_clause_split']} |"
+            f"| {name} | {row['calls']} | {row['final_correct']} | {row['fixed']} | {row['broke']} |"
         )
     return "\n".join(lines)
 
@@ -148,21 +143,14 @@ def main_run() -> int:
     records = load_split(args.holdout)
     with TestClient(main.app) as client:
         predictions = evaluate_via_predict_endpoint(records, client)
-        for row in predictions:
-            whole_text = main.sentiment_pipeline(row["text"], truncation=True, max_length=main.MAX_INPUT_TOKENS)[0]
-            row["whole_text_label"] = main.normalize_label(whole_text["label"])
 
     per_label, matrix = per_label_metrics(predictions, tuple(LABELS.values()))
-    split_changed = [row for row in predictions if row["whole_text_label"] != row["predicted_label"]]
     report = {
         "split": "holdout" if args.holdout else "dev",
         "total": len(predictions),
-        "whole_text_correct": sum(row["whole_text_label"] == row["gold_label"] for row in predictions),
         "koelectra_correct": sum(row["is_correct"] for row in predictions),
         "final_correct": sum(row["effective_is_correct"] for row in predictions),
         "agent_invoked": sum(row["agent_invoked"] for row in predictions),
-        "clause_split_fixed": [r["id"] for r in split_changed if r["is_correct"]],
-        "clause_split_broke": [r["id"] for r in split_changed if r["whole_text_label"] == r["gold_label"]],
         "per_label": per_label,
         "confusion_matrix": matrix,
         "thresholds": threshold_table(predictions),

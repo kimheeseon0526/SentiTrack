@@ -32,6 +32,17 @@
 - `python-inference/agent/agent_runner.py`: Gemini 지시문의 "70% 기준"을 "기준"으로 변경. 기준보다 확신도가 높은 리뷰도 보내 비교하므로 특정 숫자를 제거함. 실제 서비스의 호출 기준 70%는 변경하지 않음.
 - 검증: pytest 213개 통과. 실제 KoELECTRA와 가짜 Gemini로 전체 흐름 확인(100건 호출, 실패 10건만 재시도, 요약 생성), 키가 없으면 exit 1. GitHub Actions 실행과 실제 Gemini 호출은 미검증.
 
+### Gemini 호출 기준을 90%로 올리고 문장 분리 규칙 제거
+
+- 근거(개선용 100건, GitHub Actions 1회 측정, 재시도 후 실패 0건): 이전 방식 57건 정답. 90% 기준은 77건, 규칙까지 제거하면 근사치로 83건. 95% 기준은 호출 13건을 늘려 4건을 더 맞히는 데 그쳐 90%를 선택.
+- `python-inference/main.py`: Gemini 호출 기준 70% → 90%. 문장 분리 규칙을 제거해 KoELECTRA는 리뷰 전체를 한 번만 판정. 규칙이 고친 4건은 이제 Gemini가 판정하고, 망가뜨린 6건은 확신도 95% 이상이라 오답으로 남던 문제를 없앰. `experiments`의 실험 코드는 과거 결과 재현을 위해 유지.
+- `python-inference/Dockerfile`: 서비스가 더 이상 쓰지 않는 `experiments` 복사 제거.
+- `frontend/components/ReviewNotes.tsx`: 저신뢰 안내 기준도 90%로 변경. 과거 리뷰 중 확신도 70~90%인 리뷰에도 안내가 표시됨.
+- `python-inference/scripts/evaluate_labeled_reviews.py`, `evaluate_predict_endpoint.py`: 규칙 비교 항목을 제거하고 서비스의 호출 기준을 직접 참조.
+- `python-inference/evaluation/baseline.json`: KoELECTRA 단독 40건 정확도 0.525 → 0.50, 긍정·부정 정확도 0.905 → 0.952. 혼합 2건을 놓치는 대신 1건을 바로잡은 결과.
+- `README.md`: 현재 방식과 기준별 측정 결과 추가. Gemini가 실패하면 혼합·중립을 판정하지 못하는 한계 기록.
+- 검증: pytest 213개, 회귀 검사 7개, frontend 타입 검사 통과. 실제 KoELECTRA와 가짜 Gemini로 개선용 100건 중 90% 미만인 50건만 호출되는 것을 확인. `experiments` 없이 서버 코드가 import됨. 실제 Gemini를 포함한 새 방식의 점수, Docker 빌드, 운영 배포는 미검증.
+
 ## 2026-12-24
 
 ### 저신뢰 리뷰 Gemini 재판정을 최종 라벨·DB·화면까지 연결

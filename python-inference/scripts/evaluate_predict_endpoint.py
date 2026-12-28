@@ -1,4 +1,4 @@
-"""Evaluate the real /predict endpoint (clause split + MIXED, as wired in main.py) against
+"""Evaluate the real /predict endpoint against
 the 40-item sentiment_eval_reviews.jsonl dataset.
 
 Unlike evaluate_sentiment_baseline.py / evaluate_clause_sentiment.py / evaluate_clause_normalization.py,
@@ -25,7 +25,6 @@ from fastapi.testclient import TestClient  # noqa: E402
 import main  # noqa: E402
 from evaluate_sentiment_baseline import DEFAULT_DATASET_PATH, LABELS, load_dataset  # noqa: E402
 
-LOW_CONFIDENCE_THRESHOLD = 0.7
 DEFAULT_OUTPUT_PATH = ROOT_DIR / "evaluation" / "predict_endpoint_full40_report.json"
 DISCLAIMER = "This dataset is pending manual review and must not be treated as final ground truth."
 # Gemini free tier is ~10 RPM. Only rows that actually trigger the agent (is_low_confidence)
@@ -185,7 +184,7 @@ def main_run() -> int:
             "model_revision": main.MODEL_REVISION,
             "dataset_path": str(DEFAULT_DATASET_PATH),
             "dataset_total": len(records),
-            "low_confidence_threshold": LOW_CONFIDENCE_THRESHOLD,
+            "low_confidence_threshold": main.AGENT_CONFIDENCE_THRESHOLD,
             "labels": list(LABELS),
             "disclaimer": DISCLAIMER,
             "gemini_api_key_configured": bool(os.environ.get("GEMINI_API_KEY")),

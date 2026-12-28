@@ -2,7 +2,6 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
-from typing import Any
 
 import mlflow
 import mlflow.sklearn
@@ -12,12 +11,11 @@ from transformers import pipeline
 
 from agent.agent_runner import is_agent_configured, run_agent
 from agent.schema import DecisionSource, ReviewInput, SentimentLabel
-from experiments.clause_normalization import SIMPLE_DECLARATIVE, normalize_clause
-from experiments.clause_sentiment import DEFAULT_CONFIDENCE_THRESHOLD, analyze_clause_sentiment
 
 MODEL_NAME = "jaehyeong/koelectra-base-v3-generalized-sentiment-analysis"
 MODEL_REVISION = "370f325ce11aabd837b89bfb3ffdc26fde354689"
 MAX_INPUT_TOKENS = 512
+AGENT_CONFIDENCE_THRESHOLD = 0.9
 
 logger = logging.getLogger(__name__)
 
@@ -72,21 +70,8 @@ def health():
     return {"status": "ok", "model_loaded": sentiment_pipeline is not None}
 
 
-def _predict_clause(text: str) -> dict[str, Any]:
-    raw_result = sentiment_pipeline(text, truncation=True, max_length=MAX_INPUT_TOKENS)[0]
-    return {
-        "raw_label": raw_result["label"],
-        "score": float(raw_result["score"]),
-        "normalized_label": normalize_label(raw_result["label"]),
-    }
-
-
 def _exceeds_token_limit(text: str) -> bool:
     return len(sentiment_pipeline.tokenizer(text)["input_ids"]) > MAX_INPUT_TOKENS
-
-
-def _normalize_clause_text(clause: str) -> str:
-    return normalize_clause(clause, SIMPLE_DECLARATIVE).normalized_text
 
 
 @app.post("/predict", response_model=PredictResponse)
@@ -97,9 +82,11 @@ def predict(request: PredictRequest):
     start = time.perf_counter()
     try:
         input_truncated = _exceeds_token_limit(request.text)
-        analysis = analyze_clause_sentiment(
-            request.text, _predict_clause, clause_normalizer=_normalize_clause_text
-        )
+        raw_result = sentiment_pipeline(
+            request.text, truncation=True, max_length=MAX_INPUT_TOKENS
+        )[0]
+        koelectra_label = normalize_label(raw_result["label"])
+        confidence_score = float(raw_result["score"])
     except Exception as exc:
         logger.exception("sentiment inference failed")
         raise HTTPException(status_code=500, detail="Sentiment inference failed") from exc
@@ -110,11 +97,7 @@ def predict(request: PredictRequest):
             "input truncated: chars=%d max_tokens=%d", len(request.text), MAX_INPUT_TOKENS
         )
 
-    koelectra_label = analysis["experimental_label"]
-    # MIXED일 때도 baseline_confidence를 그대로 씀: 원문 전체를 단일 라벨로 봤을 때의 확신도이며, MIXED 판정 자체나 clause별 확신도가 아님.
-    confidence_score = float(analysis["baseline_confidence"])
-    # 경로(단일 라벨/MIXED)와 무관하게 응답에 실리는 confidence_score 하나만 기준으로 일관 계산.
-    is_low_confidence = confidence_score < DEFAULT_CONFIDENCE_THRESHOLD
+    is_low_confidence = confidence_score < AGENT_CONFIDENCE_THRESHOLD
 
     label = koelectra_label
     decision_source: DecisionSource = "KOELECTRA"
@@ -146,18 +129,11 @@ def predict(request: PredictRequest):
         mlflow.set_tag("koelectra_label", koelectra_label)
         mlflow.set_tag("decision_source", decision_source)
         mlflow.set_tag("input_truncated", input_truncated)
-        mlflow.set_tag("contrast_detected", analysis["contrast_detected"])
         mlflow.set_tag("is_low_confidence", is_low_confidence)
         if agent_latency_ms is not None:
             mlflow.log_metric("agent_latency_ms", agent_latency_ms)
         if agent_reasoning is not None:
             mlflow.log_param("agent_reasoning", agent_reasoning)
-        if analysis["clauses"]:
-            raw_override_applied = any(
-                clause.get("prediction_source") == "RAW_OVERRIDE" for clause in analysis["clauses"]
-            )
-            mlflow.set_tag("raw_override_applied", raw_override_applied)
-            mlflow.log_dict(analysis["clauses"], "clause_predictions.json")
 
     return PredictResponse(
         label=label,

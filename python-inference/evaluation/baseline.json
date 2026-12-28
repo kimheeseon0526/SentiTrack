@@ -3,11 +3,12 @@
   "generated_at": "2026-12-28",
   "generated_by": "scripts/evaluate_predict_endpoint.py + scripts/evaluate_clause_normalization.py, GEMINI_API_KEY unset (agent path skipped, KoELECTRA-only)",
   "_note_on_2026_12_28_update": "Gold labels changed, not the model: eval-008 POSITIVE->NEUTRAL, eval-023 MIXED->POSITIVE, eval-030 MIXED->NEGATIVE. Re-running with the old labels still reproduced the previous baseline (0.6 / 1.0 / 0.3 / 0 / 0 / 1).",
+  "_note_on_clause_split_removal": "predict_endpoint changed 0.525/0.905 -> 0.5/0.952 on 2026-12-28 because main.py no longer applies the clause split rule; MIXED and NEUTRAL now come only from Gemini. clause_normalization still measures the rule offline.",
   "model_name": "jaehyeong/koelectra-base-v3-generalized-sentiment-analysis",
   "model_revision": "370f325ce11aabd837b89bfb3ffdc26fde354689",
   "predict_endpoint": {
-    "overall_accuracy_4class": 0.525,
-    "positive_negative_accuracy": 0.9047619047619048
+    "overall_accuracy_4class": 0.5,
+    "positive_negative_accuracy": 0.9523809523809523
   },
   "clause_normalization": {
     "active_strategy": "SIMPLE_DECLARATIVE",

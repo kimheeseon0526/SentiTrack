@@ -47,7 +47,6 @@ def test_simulate_thresholds_uses_agent_only_below_threshold():
             "confidence": confidence,
             "gold_label": gold,
             "predicted_label": koelectra,
-            "whole_text_label": koelectra,
             "agent_label": agent,
             "is_correct": gold == koelectra,
         }

@@ -118,7 +118,7 @@ def test_predict_agent_failure_falls_back_to_koelectra_label(client_with_model, 
 
 
 @pytest.mark.parametrize(("token_count", "truncated"), [(512, False), (513, True)])
-def test_predict_truncates_every_prediction_and_reports_it(client_with_model, token_count, truncated):
+def test_predict_truncates_long_input_and_reports_it(client_with_model, token_count, truncated):
     import main
 
     main.sentiment_pipeline.tokenizer.return_value = {"input_ids": [0] * token_count}
@@ -126,18 +126,14 @@ def test_predict_truncates_every_prediction_and_reports_it(client_with_model, to
     response = client_with_model.post("/predict", json={"text": "향은 좋은데 지속력이 별로예요."})
 
     assert response.json()["input_truncated"] is truncated
-    assert main.sentiment_pipeline.call_count >= 3
-    for call in main.sentiment_pipeline.call_args_list:
-        assert call.kwargs == {"truncation": True, "max_length": 512}
+    assert main.sentiment_pipeline.call_args.kwargs == {"truncation": True, "max_length": 512}
 
 
-@pytest.mark.parametrize("failing_call", [0, 1])
-def test_predict_inference_error_returns_500_without_label(client_with_model, monkeypatch, failing_call):
+def test_predict_inference_error_returns_500_without_label(client_with_model, monkeypatch):
     import main
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    results = [[{"label": "POSITIVE", "score": 0.55}]] * failing_call
-    main.sentiment_pipeline.side_effect = [*results, RuntimeError("tensor size mismatch")]
+    main.sentiment_pipeline.side_effect = RuntimeError("tensor size mismatch")
 
     with patch("main.run_agent") as mock_run_agent:
         response = client_with_model.post("/predict", json={"text": "향은 좋은데 지속력이 별로예요."})
@@ -147,30 +143,29 @@ def test_predict_inference_error_returns_500_without_label(client_with_model, mo
     mock_run_agent.assert_not_called()
 
 
-def test_predict_mixed_review_is_low_confidence_end_to_end(client_with_model, monkeypatch):
-    """End-to-end reproduction of the eval-030 / prod perfume-review bug pattern through
-    the real /predict endpoint: a whole-text baseline barely above chance (50.69%) that
-    the clause split should correctly resolve to MIXED, and the returned score should be
-    honestly flagged as low confidence rather than looking like any other prediction."""
+@pytest.mark.parametrize(("score", "invoked"), [(0.899, True), (0.9, False)])
+def test_predict_invokes_agent_only_below_threshold(client_with_model, monkeypatch, score, invoked):
     import main
 
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    main.sentiment_pipeline.side_effect = [
-        [{"label": "POSITIVE", "score": 0.5069}],  # whole-text baseline
-        [{"label": "POSITIVE", "score": 0.5886}],  # clause 0, normalized ("...좋아했다.")
-        [{"label": "NEGATIVE", "score": 0.9206}],  # clause 0, raw ("...좋아했지만")
-        [{"label": "POSITIVE", "score": 0.9199}],  # clause 1
-    ]
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    main.sentiment_pipeline.return_value = [{"label": "POSITIVE", "score": score}]
+
+    with patch("main.run_agent", return_value=None) as mock_run_agent:
+        response = client_with_model.post("/predict", json={"text": "그냥 그런 향이에요."})
+
+    assert response.json()["is_low_confidence"] is invoked
+    assert mock_run_agent.called is invoked
+
+
+def test_predict_classifies_contrast_review_as_a_whole(client_with_model):
+    import main
 
     response = client_with_model.post(
-        "/predict", json={"text": "선물 받은 사람은 좋아했지만 저는 향이 강하게 느껴졌어요."}
+        "/predict", json={"text": "향은 금방 날아가는데 그 짧은 시간이 너무 행복해요"}
     )
-    body = response.json()
 
-    assert response.status_code == 200
-    assert body["label"] == "MIXED"
-    assert body["score"] == pytest.approx(0.5069)
-    assert body["is_low_confidence"] is True
+    assert response.json()["koelectra_label"] == "POSITIVE"
+    main.sentiment_pipeline.assert_called_once()
 
 
 def test_predict_empty_text_returns_422(client_with_model):
@@ -212,10 +207,3 @@ def test_normalize_label_handles_numeric_strings(client_with_model, monkeypatch)
     assert main.normalize_label("LABEL_0") == "NEGATIVE"
     assert main.normalize_label("POSITIVE") == "POSITIVE"
     assert main.normalize_label("NEGATIVE") == "NEGATIVE"
-
-
-def test_normalize_clause_text_applies_simple_declarative_normalization():
-    import main
-
-    assert main._normalize_clause_text("향은 정말 좋았지만") == "향은 정말 좋았다."
-    assert main._normalize_clause_text("지속력이 별로예요.") == "지속력이 별로예요."
