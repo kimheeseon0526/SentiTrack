@@ -25,6 +25,13 @@
 - 현재 기준(확신도 70% 미만)으로는 오답 57건 중 15건만 Gemini로 전달됨. 90% 미만으로 올리면 50건을 전달해 오답 39건이 포함됨. Gemini의 실제 정답 수는 미측정.
 - 최종 확인용 100건은 측정하지 않음. pytest 211개 통과.
 
+### 개선용 100건의 Gemini 호출 기준 비교 준비
+
+- `.github/workflows/eval-harness-agent.yml`: 수동 실행 때 평가할 데이터를 고르는 `dataset` 입력 추가. `synthetic-40`은 기존 평가, `labeled-dev-100`은 개선용 100건 측정. 새 파일은 `main`에 병합하기 전까지 수동 실행할 수 없어, 이미 `main`에 있는 워크플로를 확장함. 리뷰별 판정은 artifact로 저장.
+- `python-inference/scripts/evaluate_labeled_reviews.py`: `--agent-all` 추가. 100건을 모두 Gemini로 보내고 실패한 리뷰만 한 번 더 시도한 뒤, 저장한 판정으로 호출 기준별 점수를 계산. 최종 확인용 데이터와는 함께 쓸 수 없음.
+- `python-inference/agent/agent_runner.py`: Gemini 지시문의 "70% 기준"을 "기준"으로 변경. 기준보다 확신도가 높은 리뷰도 보내 비교하므로 특정 숫자를 제거함. 실제 서비스의 호출 기준 70%는 변경하지 않음.
+- 검증: pytest 213개 통과. 실제 KoELECTRA와 가짜 Gemini로 전체 흐름 확인(100건 호출, 실패 10건만 재시도, 요약 생성), 키가 없으면 exit 1. GitHub Actions 실행과 실제 Gemini 호출은 미검증.
+
 ## 2026-12-24
 
 ### 저신뢰 리뷰 Gemini 재판정을 최종 라벨·DB·화면까지 연결

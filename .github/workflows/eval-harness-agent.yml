@@ -1,16 +1,25 @@
 name: Evaluation Harness (Agent, manual)
 
-# Manual-only: exercises the Gemini re-analysis agent against the full 40-item eval
-# set. Costs real Gemini API quota, so it never runs on push/PR -- workflow_dispatch
-# only. Reports agent_invoked/correction/regression counts as a Job Summary; does not
+# Manual-only: exercises the Gemini re-analysis agent. "synthetic-40" runs the 40-item
+# eval set through /predict; "labeled-dev-100" sends all 100 human-labeled dev reviews to
+# Gemini once and compares call thresholds. The holdout split is never used here. Costs real Gemini API quota, so it never runs on push/PR -- workflow_dispatch
+# only. Reports results as a Job Summary; does not
 # gate the build, since the agent's live output is not deterministic run-to-run.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "평가할 데이터"
+        type: choice
+        options:
+          - synthetic-40
+          - labeled-dev-100
+        default: synthetic-40
 
 jobs:
   agent-evaluation:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       MLFLOW_TRACKING_URI: file:///tmp/mlruns
     steps:
@@ -34,7 +43,23 @@ jobs:
         working-directory: python-inference
         run: pip install -r requirements.txt
 
+      - name: Compare Gemini call thresholds on the labeled dev split
+        if: inputs.dataset == 'labeled-dev-100'
+        working-directory: python-inference
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/evaluate_labeled_reviews.py --agent-all
+
+      - name: Upload per-review Gemini decisions
+        if: inputs.dataset == 'labeled-dev-100'
+        uses: actions/upload-artifact@v4
+        with:
+          name: labeled-dev-gemini-decisions
+          path: python-inference/evaluation/labeled_dev_report.json
+          if-no-files-found: error
+
       - name: Run /predict endpoint evaluation (agent included)
+        if: inputs.dataset == 'synthetic-40'
         working-directory: python-inference
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -43,5 +68,6 @@ jobs:
         run: python scripts/evaluate_predict_endpoint.py
 
       - name: Summarize agent intervention results
+        if: inputs.dataset == 'synthetic-40'
         working-directory: python-inference
         run: python scripts/summarize_agent_run.py
