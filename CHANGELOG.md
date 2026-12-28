@@ -43,6 +43,12 @@
 - `README.md`: 현재 방식과 기준별 측정 결과 추가. Gemini가 실패하면 혼합·중립을 판정하지 못하는 한계 기록.
 - 검증: pytest 213개, 회귀 검사 7개, frontend 타입 검사 통과. 실제 KoELECTRA와 가짜 Gemini로 개선용 100건 중 90% 미만인 50건만 호출되는 것을 확인. `experiments` 없이 서버 코드가 import됨. 실제 Gemini를 포함한 새 방식의 점수, Docker 빌드, 운영 배포는 미검증.
 
+### 최종 확인용 100건 측정 준비
+
+- `.github/workflows/eval-harness-agent.yml`: `dataset`에 `holdout-100-run-once` 추가. 서비스와 같은 `/predict`로 확신도 90% 미만만 재시도 없이 Gemini에 보내 채점. 결과를 보고 기준이나 지시문을 다시 조정하지 않는 것이 원칙.
+- `python-inference/scripts/evaluate_labeled_reviews.py`: `--holdout`에 최종 라벨 기준 점수와 요약 추가. 키가 없으면 측정하지 않고 종료. 조정에 쓰일 수 있는 호출 기준별 표는 개선용에서만 출력.
+- 검증: 개선용 데이터와 가짜 Gemini를 넣어 `--holdout` 경로 확인, pytest 213개 통과. 최종 확인용 데이터는 아직 측정하지 않음.
+
 ## 2026-12-24
 
 ### 저신뢰 리뷰 Gemini 재판정을 최종 라벨·DB·화면까지 연결

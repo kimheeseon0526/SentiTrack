@@ -116,6 +116,26 @@ def format_agent_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def format_holdout_markdown(report: dict[str, Any]) -> str:
+    agent = report["agent"]
+    lines = [
+        f"## 최종 확인용 {report['total']}건 (서비스와 같은 방식)",
+        "",
+        f"- 최종 정답: **{report['final_correct']}/{report['total']}** (KoELECTRA 단독 {report['koelectra_correct']})",
+        f"- Gemini 호출: {agent['agent_invoked_count']}건, 실패: {agent['agent_failed_count']}건 (재시도 없음)",
+        f"- 고친 건수: {agent['agent_correction_count']}, 망가뜨린 건수: {agent['agent_regression_count']}",
+        "",
+        "| 정답 라벨 | 맞힘 | 전체 | precision | recall |",
+        "|---|---|---|---|---|",
+    ]
+    for label, metrics in report["final_per_label"].items():
+        lines.append(
+            f"| {label} | {metrics['true_positive']} | {metrics['support']} "
+            f"| {metrics['precision']:.2f} | {metrics['recall']:.2f} |"
+        )
+    return "\n".join(lines)
+
+
 def main_run() -> int:
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
@@ -123,11 +143,12 @@ def main_run() -> int:
     mode.add_argument("--agent-all", action="store_true")
     args = parser.parse_args()
 
-    # /predict가 저신뢰 리뷰를 먼저 호출해 중복 호출하지 않도록, 키는 KoELECTRA 측정 뒤에 되돌린다.
-    api_key = os.environ.pop("GEMINI_API_KEY", None) if args.agent_all else None
-    if args.agent_all and not api_key:
+    # 키 없이 최종 확인용을 실행하면 서비스와 다른 방식의 결과를 먼저 보게 되므로 막는다.
+    if (args.holdout or args.agent_all) and not os.environ.get("GEMINI_API_KEY"):
         print("GEMINI_API_KEY가 없어 측정할 수 없습니다")
         return 1
+    # /predict가 저신뢰 리뷰를 먼저 호출해 중복 호출하지 않도록, 키는 KoELECTRA 측정 뒤에 되돌린다.
+    api_key = os.environ.pop("GEMINI_API_KEY") if args.agent_all else None
 
     from fastapi.testclient import TestClient
 
@@ -136,6 +157,7 @@ def main_run() -> int:
     from agent.schema import ReviewInput
     from evaluate_predict_endpoint import (
         GEMINI_RATE_LIMIT_DELAY_SECONDS,
+        agent_intervention_summary,
         evaluate_via_predict_endpoint,
         per_label_metrics,
     )
@@ -153,9 +175,19 @@ def main_run() -> int:
         "agent_invoked": sum(row["agent_invoked"] for row in predictions),
         "per_label": per_label,
         "confusion_matrix": matrix,
-        "thresholds": threshold_table(predictions),
         "predictions": predictions,
     }
+    summary = None
+    if args.holdout:
+        report["agent_model"] = agent_runner.MODEL_NAME
+        report["agent"] = agent_intervention_summary(predictions)
+        report["final_per_label"], report["final_confusion_matrix"] = per_label_metrics(
+            [{**row, "predicted_label": row["effective_label"]} for row in predictions],
+            tuple(LABELS.values()),
+        )
+        summary = format_holdout_markdown(report)
+    else:
+        report["thresholds"] = threshold_table(predictions)
     if args.agent_all:
         os.environ["GEMINI_API_KEY"] = api_key
         report["agent_model"] = agent_runner.MODEL_NAME
@@ -172,12 +204,12 @@ def main_run() -> int:
         )
         report["agent_final_failures"] = sum(1 for row in predictions if row["agent_label"] is None)
         report["agent_thresholds"] = simulate_thresholds(predictions)
+        summary = format_agent_markdown(report)
 
     output_path = ROOT_DIR / "evaluation" / f"labeled_{report['split']}_report.json"
     output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k != "predictions"}, ensure_ascii=False, indent=2))
-    if args.agent_all:
-        summary = format_agent_markdown(report)
+    if summary:
         print(summary)
         if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(summary_path, "a", encoding="utf-8") as file:

@@ -2,9 +2,10 @@ name: Evaluation Harness (Agent, manual)
 
 # Manual-only: exercises the Gemini re-analysis agent. "synthetic-40" runs the 40-item
 # eval set through /predict; "labeled-dev-100" sends all 100 human-labeled dev reviews to
-# Gemini once and compares call thresholds. The holdout split is never used here. Costs real Gemini API quota, so it never runs on push/PR -- workflow_dispatch
-# only. Reports results as a Job Summary; does not
-# gate the build, since the agent's live output is not deterministic run-to-run.
+# Gemini once and compares call thresholds; "holdout-100-run-once" scores the final
+# holdout exactly as the service does and must not be used for tuning. Costs real Gemini
+# API quota, so it never runs on push/PR -- workflow_dispatch only. Reports results as a
+# Job Summary; does not gate the build, since the agent's live output is not deterministic run-to-run.
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +15,7 @@ on:
         options:
           - synthetic-40
           - labeled-dev-100
+          - holdout-100-run-once
         default: synthetic-40
 
 jobs:
@@ -50,12 +52,19 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/evaluate_labeled_reviews.py --agent-all
 
+      - name: Score the final holdout as the service does
+        if: inputs.dataset == 'holdout-100-run-once'
+        working-directory: python-inference
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/evaluate_labeled_reviews.py --holdout
+
       - name: Upload per-review Gemini decisions
-        if: inputs.dataset == 'labeled-dev-100'
+        if: inputs.dataset != 'synthetic-40'
         uses: actions/upload-artifact@v4
         with:
-          name: labeled-dev-gemini-decisions
-          path: python-inference/evaluation/labeled_dev_report.json
+          name: ${{ inputs.dataset }}-gemini-decisions
+          path: python-inference/evaluation/labeled_*_report.json
           if-no-files-found: error
 
       - name: Run /predict endpoint evaluation (agent included)
