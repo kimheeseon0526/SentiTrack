@@ -9,6 +9,15 @@
 - `gateway/src/server.ts`, `gateway/src/authRoutes.ts`: 리뷰 등록, 회원가입 요청·인증, 로그인 API에 형식 검사 적용. 이전에는 본문이 `null`이거나 글자 대신 숫자가 오면 500을 반환함.
 - `python-inference/tests/test_main.py`, `gateway/tests/error-handling.test.ts`: 수정 전에는 실패하고 수정 후에는 통과하는 테스트 추가.
 
+### 배포 전 자동 점검 추가
+
+- `.github/workflows/pre-deploy-checks.yml`: 신규 생성. 게이트웨이 테스트, Docker 이미지 3개의 빌드와 응답 확인, MySQL 8.0 migration 점검을 실행.
+- `.github/scripts/check-migrations.sh`: 신규 생성. 001~003이 적용된 DB에 기존 리뷰를 넣고 전체 SQL을 두 번 적용해, 데이터 보존과 재실행 결과가 같은지 확인.
+- `.github/workflows/eval-harness.yml`: 평가 전에 Python 단위 테스트 실행.
+- `.github/workflows/deploy.yml`: 새 점검까지 통과해야 배포하도록 연결.
+- `README.md`: 점검 구성 설명 추가.
+- 로컬 검증: 임시 MySQL 8.4.13에서 점검 통과. 일부러 재실행이 불가능한 SQL을 넣으면 실패하는 것도 확인. Docker 빌드와 MySQL 8.0은 GitHub Actions에서 실행 전.
+
 ### 리뷰 필터 보완과 미사용 파일 삭제
 
 - `frontend/components/ProductReviewSection.tsx`: 혼합·중립 필터 추가. 기존에는 두 라벨의 리뷰를 전체보기에서만 볼 수 있었음.

@@ -12,8 +12,11 @@ jobs:
   evaluate:
     uses: ./.github/workflows/eval-harness.yml
 
+  checks:
+    uses: ./.github/workflows/pre-deploy-checks.yml
+
   build-and-deploy:
-    needs: evaluate
+    needs: [evaluate, checks]
     runs-on: ubuntu-latest
 
     steps:
