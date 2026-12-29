@@ -5,12 +5,14 @@ import ReviewForm from "@/components/ReviewForm";
 import ReviewCard from "@/components/ReviewCard";
 import { Review } from "@/lib/types";
 
-type Filter = "ALL" | "POSITIVE" | "NEGATIVE";
+type Filter = "ALL" | Review["sentimentLabel"];
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "ALL", label: "전체보기" },
   { key: "POSITIVE", label: "긍정적 향기" },
   { key: "NEGATIVE", label: "아쉬운 향기" },
+  { key: "MIXED", label: "혼합 리뷰" },
+  { key: "NEUTRAL", label: "중립 리뷰" },
 ];
 
 export default function ProductReviewSection({

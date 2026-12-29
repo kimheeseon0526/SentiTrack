@@ -3,6 +3,7 @@ import { FastifyInstance, FastifyReply } from "fastify";
 import bcrypt from "bcryptjs";
 import mysql from "mysql2/promise";
 import pool from "./db.js";
+import { stringBody } from "./app.js";
 import { signToken } from "./jwt.js";
 import { sendVerificationEmail } from "./email.js";
 
@@ -87,6 +88,7 @@ function sendRateLimitExceeded(reply: FastifyReply, retryAfterSeconds: number) {
 export async function registerAuthRoutes(app: FastifyInstance) {
   app.post<{ Body: { email: string; password: string } }>(
     "/api/auth/signup/request",
+    { schema: stringBody("email", "password") },
     async (request, reply) => {
       const { email, password } = request.body;
       const rateLimit = checkRateLimit(
@@ -145,6 +147,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
 
   app.post<{ Body: { email: string; code: string } }>(
     "/api/auth/signup/verify",
+    { schema: stringBody("email", "code") },
     async (request, reply) => {
       const { email, code } = request.body;
       const rateLimit = checkRateLimit(
@@ -205,6 +208,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
 
   app.post<{ Body: { email: string; password: string } }>(
     "/api/auth/login",
+    { schema: stringBody("email", "password") },
     async (request, reply) => {
       const { email, password } = request.body;
       const rateLimit = checkRateLimit(

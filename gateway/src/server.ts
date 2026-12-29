@@ -1,6 +1,6 @@
-import Fastify from "fastify";
 import cors from "@fastify/cors";
 import mysql from "mysql2/promise";
+import { createApp, stringBody } from "./app.js";
 import pool from "./db.js";
 import { verifyToken } from "./jwt.js";
 import { registerAuthRoutes } from "./authRoutes.js";
@@ -10,7 +10,7 @@ import { toReviewColumns, toReviewDto, type PredictResult, type ReviewData } fro
 const INFERENCE_URL = process.env.INFERENCE_URL ?? "http://inference:8000/predict";
 const PORT = Number(process.env.PORT ?? 4000);
 
-const app = Fastify({ logger: true });
+const app = createApp();
 
 await app.register(cors, {
   origin: process.env.ALLOWED_ORIGIN ?? "http://frontend:3000",
@@ -93,6 +93,7 @@ app.get<{ Params: { id: string } }>("/api/products/:id", async (request, reply) 
 
 app.post<{ Params: { id: string }; Body: { text: string } }>(
   "/api/products/:id/reviews",
+  { schema: stringBody("text") },
   async (request, reply) => {
     const userId = getAuthenticatedUserId(request.headers.authorization);
 

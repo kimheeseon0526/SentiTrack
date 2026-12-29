@@ -198,6 +198,14 @@ def test_predict_logs_to_mlflow(client_with_model):
     assert "latency_ms" in logged_keys
 
 
+def test_predict_survives_mlflow_failure(client_with_model):
+    with patch("main.mlflow.start_run", side_effect=OSError("No space left on device")):
+        response = client_with_model.post("/predict", json={"text": "향이 정말 좋아요."})
+
+    assert response.status_code == 200
+    assert response.json()["label"] == "POSITIVE"
+
+
 def test_normalize_label_handles_numeric_strings(client_with_model, monkeypatch):
     import main
 

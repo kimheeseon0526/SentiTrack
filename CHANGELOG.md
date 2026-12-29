@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026-12-29
+
+### 배포 전 검토에서 찾은 예외 처리 문제 수정
+
+- `python-inference/main.py`: MLflow 기록이 실패해도 판정 결과를 정상 반환하고 실패 내용은 로그에 남기도록 수정. 이전에는 디스크 부족 등으로 기록이 실패하면 리뷰 등록까지 실패함.
+- `gateway/src/app.ts`: 신규 생성. 요청 본문의 형식 검사와 공통 오류 처리를 한곳에 모음. 형식이 잘못되면 400을 반환하고, 예상하지 못한 오류는 내부 정보 없이 500을 반환하며 상세 내용은 로그에만 남김.
+- `gateway/src/server.ts`, `gateway/src/authRoutes.ts`: 리뷰 등록, 회원가입 요청·인증, 로그인 API에 형식 검사 적용. 이전에는 본문이 `null`이거나 글자 대신 숫자가 오면 500을 반환함.
+- `python-inference/tests/test_main.py`, `gateway/tests/error-handling.test.ts`: 수정 전에는 실패하고 수정 후에는 통과하는 테스트 추가.
+
+### 리뷰 필터 보완과 미사용 파일 삭제
+
+- `frontend/components/ProductReviewSection.tsx`: 혼합·중립 필터 추가. 기존에는 두 라벨의 리뷰를 전체보기에서만 볼 수 있었음.
+- `frontend/app/globals.css`: 좁은 화면에서 필터 버튼이 다음 줄로 넘어가도록 수정.
+- `frontend/lib/fragranceProfile.ts`: 사용처가 없어 삭제. `docs/FRAGRANCE_CATALOG.md`에 반영.
+
 ## 2026-12-28
 
 ### 감성 평가 데이터 200건 판정 완료

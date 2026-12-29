@@ -120,20 +120,23 @@ def predict(request: PredictRequest):
             label = agent_decision.label
             agent_reasoning = agent_decision.reasoning
 
-    with mlflow.start_run():
-        mlflow.log_param("model_name", MODEL_NAME)
-        mlflow.log_param("input_text", request.text[:500])
-        mlflow.log_metric("confidence_score", confidence_score)
-        mlflow.log_metric("latency_ms", latency_ms)
-        mlflow.set_tag("predicted_label", label)
-        mlflow.set_tag("koelectra_label", koelectra_label)
-        mlflow.set_tag("decision_source", decision_source)
-        mlflow.set_tag("input_truncated", input_truncated)
-        mlflow.set_tag("is_low_confidence", is_low_confidence)
-        if agent_latency_ms is not None:
-            mlflow.log_metric("agent_latency_ms", agent_latency_ms)
-        if agent_reasoning is not None:
-            mlflow.log_param("agent_reasoning", agent_reasoning)
+    try:
+        with mlflow.start_run():
+            mlflow.log_param("model_name", MODEL_NAME)
+            mlflow.log_param("input_text", request.text[:500])
+            mlflow.log_metric("confidence_score", confidence_score)
+            mlflow.log_metric("latency_ms", latency_ms)
+            mlflow.set_tag("predicted_label", label)
+            mlflow.set_tag("koelectra_label", koelectra_label)
+            mlflow.set_tag("decision_source", decision_source)
+            mlflow.set_tag("input_truncated", input_truncated)
+            mlflow.set_tag("is_low_confidence", is_low_confidence)
+            if agent_latency_ms is not None:
+                mlflow.log_metric("agent_latency_ms", agent_latency_ms)
+            if agent_reasoning is not None:
+                mlflow.log_param("agent_reasoning", agent_reasoning)
+    except Exception:
+        logger.exception("mlflow logging failed")
 
     return PredictResponse(
         label=label,
