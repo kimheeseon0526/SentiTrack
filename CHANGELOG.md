@@ -16,7 +16,13 @@
 - `.github/workflows/eval-harness.yml`: 평가 전에 Python 단위 테스트 실행.
 - `.github/workflows/deploy.yml`: 새 점검까지 통과해야 배포하도록 연결.
 - `README.md`: 점검 구성 설명 추가.
-- 로컬 검증: 임시 MySQL 8.4.13에서 점검 통과. 일부러 재실행이 불가능한 SQL을 넣으면 실패하는 것도 확인. Docker 빌드와 MySQL 8.0은 GitHub Actions에서 실행 전.
+- 로컬 검증: 임시 MySQL 8.4.13에서 점검 통과. 일부러 재실행이 불가능한 SQL을 넣으면 실패하는 것도 확인.
+- GitHub Actions 검증: Docker 이미지 3개와 MySQL 8.0 migration을 포함한 모든 점검 통과.
+
+### 포트폴리오 요약 문서 추가
+
+- `docs/PORTFOLIO_SUMMARY.md`: 신규 생성. 핵심 성과와 문제·판단·결과를 한 페이지로 정리.
+- `README.md`: 맨 위에 요약 문서 링크 추가.
 
 ### 리뷰 필터 보완과 미사용 파일 삭제
 
