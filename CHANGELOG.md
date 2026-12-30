@@ -7,6 +7,12 @@
 - `frontend/components/ReviewNotes.tsx`: 감성 라벨이 AI의 분석 결과이며 실제 의미와 다를 수 있다는 안내 `AiNotice` 추가. 라벨이 항상 맞는 것으로 받아들이지 않게 하기 위함.
 - `frontend/components/ProductReviewSection.tsx`, `frontend/app/me/page.tsx`: 리뷰 목록 위에 안내 표시.
 
+### Gemini 지시문을 라벨 기준과 일치하도록 수정
+
+- 분석(개선용 100건): Gemini 오답 14건 중 8건은 결론이 뚜렷한 긍정·부정 리뷰를 혼합으로 판정함. 90% 기준의 오답 약 17건 중 12건은 KoELECTRA 확신도가 90% 이상이라 Gemini에 전달되지 않은 중립·혼합 리뷰임.
+- `python-inference/agent/agent_runner.py`: 라벨 기준 문서의 판정 순서(평가 유무, 최종 결론, 장단점 공존)를 지시문에 반영. 이전 지시문에는 최종 결론을 우선하는 규칙이 없었음. 예문은 평가 데이터에 없는 문장을 새로 작성함.
+- 실제 Gemini 점수는 미측정. 개선용 100건으로 다시 비교한 뒤 유지 여부와 호출 기준을 결정함.
+
 ## 2026-12-29
 
 ### 배포 전 검토에서 찾은 예외 처리 문제 수정
