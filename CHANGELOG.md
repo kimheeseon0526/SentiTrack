@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-30
+
+### AI 분석 결과 안내 추가
+
+- `frontend/components/ReviewNotes.tsx`: 감성 라벨이 AI의 분석 결과이며 실제 의미와 다를 수 있다는 안내 `AiNotice` 추가. 라벨이 항상 맞는 것으로 받아들이지 않게 하기 위함.
+- `frontend/components/ProductReviewSection.tsx`, `frontend/app/me/page.tsx`: 리뷰 목록 위에 안내 표시.
+
 ## 2026-12-29
 
 ### 배포 전 검토에서 찾은 예외 처리 문제 수정

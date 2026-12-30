@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ReviewForm from "@/components/ReviewForm";
 import ReviewCard from "@/components/ReviewCard";
+import { AiNotice } from "@/components/ReviewNotes";
 import { Review } from "@/lib/types";
 
 type Filter = "ALL" | Review["sentimentLabel"];
@@ -57,6 +58,8 @@ export default function ProductReviewSection({
         <h2 className="reviews-count">
           {filter === "ALL" ? `리뷰 ${reviews.length}개` : `${filtered.length}개`}
         </h2>
+
+        {reviews.length > 0 && <AiNotice />}
 
         {filtered.length === 0 && (
           <p style={{ color: "var(--color-text-secondary)", fontSize: "14px" }}>

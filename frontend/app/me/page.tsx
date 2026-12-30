@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
-import ReviewNotes from "@/components/ReviewNotes";
+import ReviewNotes, { AiNotice } from "@/components/ReviewNotes";
 import { MyReview } from "@/lib/types";
 import { getScentGradient } from "@/lib/scentColor";
 
@@ -231,6 +231,7 @@ export default function MyArchivePage() {
 
           <section>
             <h2 style={{ ...sectionTitleStyle, marginBottom: "16px" }}>내가 쓴 리뷰</h2>
+            <AiNotice />
 
             {reviews.map((review) => (
               <div

@@ -19,6 +19,14 @@ function decisionNote(review: Review): string | null {
   return null;
 }
 
+export function AiNotice() {
+  return (
+    <p className="review-note" style={{ margin: "0 0 12px" }}>
+      감성 라벨은 AI가 분석한 결과이며, 실제 의미와 다를 수 있습니다.
+    </p>
+  );
+}
+
 export default function ReviewNotes({ review }: { review: Review }) {
   const notes = [
     decisionNote(review),
