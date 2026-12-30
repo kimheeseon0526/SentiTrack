@@ -23,6 +23,13 @@
 - `README.md`, `docs/PORTFOLIO_SUMMARY.md`: 새 측정 결과와 최종 성능 재측정 필요성 기록. 기존 72%는 이전 지시문과 90% 기준의 점수임.
 - 2차 측정의 실패 원인(GitHub 로그): 503은 11번 발생해 9번은 재시도로 성공. 최종 실패는 504 12번과 응답 시간 초과 2번이며 429는 없음. 504와 시간 초과는 재시도하면 대기 시간이 길어지므로 현재 방식(KoELECTRA 라벨 사용)을 유지.
 
+### 새 최종 확인용 문장 100건 추가
+
+- `python-inference/evaluation/labeling/final_01.csv`, `final_02.csv`: 신규 생성. 지시문과 호출 기준을 바꾼 뒤의 성능을 처음 보는 리뷰로 재기 위한 합성 문장. 정답은 직접 판정 완료(긍정 24, 부정 25, 혼합 23, 중립 28). 기준과 다시 비교해 바꾼 6건은 메모에 1차 판정을 남김. 기존 평가 200건과 섞이지 않도록 파일 이름을 구분함.
+- `python-inference/scripts/evaluate_labeled_reviews.py`: `--final` 추가. 같은 100건을 이전 방식(최초 지시문, 90%)과 현재 방식(2차 지시문, 95%)으로 채점. Gemini가 실패하면 서비스처럼 KoELECTRA 라벨을 사용.
+- `.github/workflows/eval-harness-agent.yml`: `dataset`에 `final-100-run-once` 추가. 한 번만 실행하고 결과를 보고 정답이나 지시문을 바꾸지 않음.
+- `python-inference/tests/test_evaluate_labeled_reviews.py`: 기존 평가 문장과 겹치지 않는지, 방식별 호출 기준과 실패 처리가 맞는지 확인하는 테스트 추가.
+
 ## 2026-12-29
 
 ### 배포 전 검토에서 찾은 예외 처리 문제 수정
