@@ -1,14 +1,7 @@
 from collections import Counter
 from types import SimpleNamespace
 
-from scripts.evaluate_labeled_reviews import (
-    ask_agent,
-    compare_methods,
-    load_final,
-    load_split,
-    simulate_thresholds,
-    threshold_table,
-)
+from scripts.evaluate_labeled_reviews import ask_agent, load_split, simulate_thresholds, threshold_table
 
 
 def test_split_is_disjoint_and_balanced():
@@ -18,32 +11,6 @@ def test_split_is_disjoint_and_balanced():
     assert not {row["text"] for row in dev} & {row["text"] for row in holdout}
     for split in (dev, holdout):
         assert set(Counter(row["overall_label"] for row in split).values()) == {25}
-
-
-def test_final_reviews_do_not_overlap_with_reviews_used_before():
-    final = load_final()
-
-    assert len({row["id"] for row in final}) == len({row["text"] for row in final}) == 100
-    assert not {row["text"] for row in final} & {
-        row["text"] for row in load_split(False) + load_split(True)
-    }
-
-
-def test_compare_methods_uses_each_threshold_and_falls_back_on_failure():
-    rows = [
-        {"confidence": 0.92, "gold_label": "NEUTRAL", "predicted_label": "POSITIVE"},
-        {"confidence": 0.5, "gold_label": "NEGATIVE", "predicted_label": "NEGATIVE"},
-        {"confidence": 0.95, "gold_label": "POSITIVE", "predicted_label": "POSITIVE"},
-    ]
-
-    def decide(row):
-        return SimpleNamespace(label="NEUTRAL", reasoning="이유") if row["confidence"] > 0.9 else None
-
-    results = compare_methods(rows, {"old": (0.9, decide), "new": (0.95, decide)}, delay_seconds=0)
-
-    assert (results["old"]["calls"], results["old"]["failed"], results["old"]["final_correct"]) == (1, 1, 2)
-    assert (results["new"]["calls"], results["new"]["failed"], results["new"]["final_correct"]) == (2, 1, 3)
-    assert rows[1]["methods"]["new"]["label"] == "NEGATIVE"
 
 
 def test_threshold_table_counts_only_rows_below_threshold():

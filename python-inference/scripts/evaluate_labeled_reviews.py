@@ -2,8 +2,7 @@
 
 python scripts/evaluate_labeled_reviews.py            # 개선용 100건
 python scripts/evaluate_labeled_reviews.py --agent-all  # 개선용 100건을 모두 Gemini로 보내 호출 기준별 점수 비교
-python scripts/evaluate_labeled_reviews.py --holdout  # 이전 최종 확인용 100건. 2026-12-28에 측정 완료
-python scripts/evaluate_labeled_reviews.py --final  # 새 최종 확인용 100건으로 이전 방식과 현재 방식을 함께 채점. 한 번만 실행
+python scripts/evaluate_labeled_reviews.py --holdout  # 최종 확인용 100건. 개선이 끝난 뒤 한 번만 실행
 """
 from __future__ import annotations
 
@@ -23,23 +22,11 @@ from labeling import LABELS, read_rows  # noqa: E402
 
 LABELING_DIR = ROOT_DIR / "evaluation" / "labeling"
 HOLDOUT_PATH = LABELING_DIR / "holdout_ids.txt"
-PREVIOUS_THRESHOLD = 0.9
-PREVIOUS_PROMPT = (
-    "당신은 향수·화장품 리뷰의 감성을 다시 판정하는 전문가입니다. "
-    "빠른 로컬 분류 모델(KoELECTRA)이 이 한국어 리뷰에 라벨을 붙였지만, "
-    "확신도가 기준보다 낮아 그 판정을 그대로 신뢰하지 않습니다. "
-    "리뷰를 직접 읽고 스스로 판정하세요. "
-    "전체적으로 긍정이면 POSITIVE, 전체적으로 부정이면 NEGATIVE를 선택하세요. "
-    "MIXED는 긍정적인 점과 부정적인 점이 뚜렷하게 구분되어 함께 있을 때만 "
-    "선택하세요(예: 향은 좋지만 지속력이 약함). "
-    "뚜렷한 긍정이나 부정 평가 없이 사실만 적었거나, 보통이라고 평가했거나, "
-    "판단을 미룬 리뷰이면 NEUTRAL을 선택하세요. "
-    "판정 이유는 리뷰 내용을 근거로 짧고 구체적으로 한국어로 작성하세요."
-)
 THRESHOLDS = (0.7, 0.8, 0.9, 0.95, 0.98)
 
 
-def load_labeled(pattern: str) -> list[dict[str, Any]]:
+def load_split(holdout: bool) -> list[dict[str, Any]]:
+    holdout_ids = set(HOLDOUT_PATH.read_text(encoding="utf-8").split())
     return [
         {
             "id": row["번호"],
@@ -47,20 +34,10 @@ def load_labeled(pattern: str) -> list[dict[str, Any]]:
             "overall_label": LABELS[row["정답"]],
             "category": "human_labeled",
         }
-        for path in sorted(LABELING_DIR.glob(pattern))
+        for path in sorted(LABELING_DIR.glob("batch_[0-9][0-9].csv"))
         for row in read_rows(path)
+        if (row["번호"] in holdout_ids) == holdout
     ]
-
-
-def load_split(holdout: bool) -> list[dict[str, Any]]:
-    holdout_ids = set(HOLDOUT_PATH.read_text(encoding="utf-8").split())
-    return [
-        row for row in load_labeled("batch_[0-9][0-9].csv") if (row["id"] in holdout_ids) == holdout
-    ]
-
-
-def load_final() -> list[dict[str, Any]]:
-    return load_labeled("final_[0-9][0-9].csv")
 
 
 def threshold_table(predictions: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -121,56 +98,6 @@ def simulate_thresholds(predictions: list[dict[str, Any]]) -> list[dict[str, Any
     return results
 
 
-def compare_methods(
-    predictions: list[dict[str, Any]],
-    methods: dict[str, tuple[float, Callable[[dict[str, Any]], Any]]],
-    delay_seconds: float,
-) -> dict[str, dict[str, int]]:
-    """같은 리뷰를 방식별로 채점한다. 서비스처럼 Gemini가 실패하면 KoELECTRA 라벨을 쓴다."""
-    results = {
-        name: {"calls": 0, "failed": 0, "final_correct": 0, **{label: 0 for label in LABELS.values()}}
-        for name in methods
-    }
-    for row in predictions:
-        row["methods"] = {}
-        for name, (threshold, decide) in methods.items():
-            result = results[name]
-            decision = None
-            if row["confidence"] < threshold:
-                decision = decide(row)
-                result["calls"] += 1
-                result["failed"] += decision is None
-                time.sleep(delay_seconds)
-            label = decision.label if decision else row["predicted_label"]
-            row["methods"][name] = {
-                "label": label,
-                "reasoning": decision.reasoning if decision else None,
-            }
-            if label == row["gold_label"]:
-                result["final_correct"] += 1
-                result[label] += 1
-    return results
-
-
-def format_final_markdown(report: dict[str, Any]) -> str:
-    support = report["support"]
-    lines = [
-        f"## 새 최종 확인용 {report['total']}건 (KoELECTRA 단독 {report['koelectra_correct']})",
-        "",
-        "| 방식 | 최종 정답 | 호출 | 실패 | "
-        + " | ".join(f"{label} ({support[label]}건)" for label in LABELS.values())
-        + " |",
-        "|---|---|---|---|---|---|---|---|",
-    ]
-    for name, row in report["methods"].items():
-        lines.append(
-            f"| {name} | {row['final_correct']} | {row['calls']} | {row['failed']} | "
-            + " | ".join(str(row[label]) for label in LABELS.values())
-            + " |"
-        )
-    return "\n".join(lines)
-
-
 def format_agent_markdown(report: dict[str, Any]) -> str:
     lines = [
         f"## Gemini 호출 기준별 점수 (개선용 {report['total']}건)",
@@ -214,15 +141,14 @@ def main_run() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--holdout", action="store_true")
     mode.add_argument("--agent-all", action="store_true")
-    mode.add_argument("--final", action="store_true")
     args = parser.parse_args()
 
     # 키 없이 최종 확인용을 실행하면 서비스와 다른 방식의 결과를 먼저 보게 되므로 막는다.
-    if (args.holdout or args.agent_all or args.final) and not os.environ.get("GEMINI_API_KEY"):
+    if (args.holdout or args.agent_all) and not os.environ.get("GEMINI_API_KEY"):
         print("GEMINI_API_KEY가 없어 측정할 수 없습니다")
         return 1
     # /predict가 저신뢰 리뷰를 먼저 호출해 중복 호출하지 않도록, 키는 KoELECTRA 측정 뒤에 되돌린다.
-    api_key = os.environ.pop("GEMINI_API_KEY") if args.agent_all or args.final else None
+    api_key = os.environ.pop("GEMINI_API_KEY") if args.agent_all else None
 
     from fastapi.testclient import TestClient
 
@@ -236,20 +162,13 @@ def main_run() -> int:
         per_label_metrics,
     )
 
-    def to_review(row: dict[str, Any]) -> ReviewInput:
-        return ReviewInput(
-            text=row["text"],
-            koelectra_label=row["predicted_label"],
-            koelectra_confidence=row["confidence"],
-        )
-
-    records = load_final() if args.final else load_split(args.holdout)
+    records = load_split(args.holdout)
     with TestClient(main.app) as client:
         predictions = evaluate_via_predict_endpoint(records, client)
 
     per_label, matrix = per_label_metrics(predictions, tuple(LABELS.values()))
     report = {
-        "split": "final" if args.final else "holdout" if args.holdout else "dev",
+        "split": "holdout" if args.holdout else "dev",
         "total": len(predictions),
         "koelectra_correct": sum(row["is_correct"] for row in predictions),
         "final_correct": sum(row["effective_is_correct"] for row in predictions),
@@ -269,36 +188,18 @@ def main_run() -> int:
         summary = format_holdout_markdown(report)
     else:
         report["thresholds"] = threshold_table(predictions)
-    if api_key:
+    if args.agent_all:
         os.environ["GEMINI_API_KEY"] = api_key
         report["agent_model"] = agent_runner.MODEL_NAME
-    if args.final:
-        current_prompt = agent_runner.SYSTEM_PROMPT
-
-        def decide_with(prompt: str) -> Callable[[dict[str, Any]], Any]:
-            def decide(row: dict[str, Any]) -> Any:
-                agent_runner.SYSTEM_PROMPT = prompt
-                return agent_runner.run_agent(to_review(row))
-
-            return decide
-
-        report["support"] = {label: per_label[label]["support"] for label in LABELS.values()}
-        report["methods"] = compare_methods(
-            predictions,
-            {
-                "이전 방식 (90%)": (PREVIOUS_THRESHOLD, decide_with(PREVIOUS_PROMPT)),
-                f"현재 방식 ({main.AGENT_CONFIDENCE_THRESHOLD:.0%})": (
-                    main.AGENT_CONFIDENCE_THRESHOLD,
-                    decide_with(current_prompt),
-                ),
-            },
-            GEMINI_RATE_LIMIT_DELAY_SECONDS,
-        )
-        summary = format_final_markdown(report)
-    if args.agent_all:
         report["agent_first_attempt_failures"] = ask_agent(
             predictions,
-            lambda row: agent_runner.run_agent(to_review(row)),
+            lambda row: agent_runner.run_agent(
+                ReviewInput(
+                    text=row["text"],
+                    koelectra_label=row["predicted_label"],
+                    koelectra_confidence=row["confidence"],
+                )
+            ),
             GEMINI_RATE_LIMIT_DELAY_SECONDS,
         )
         report["agent_final_failures"] = sum(1 for row in predictions if row["agent_label"] is None)

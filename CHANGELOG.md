@@ -30,6 +30,14 @@
 - `.github/workflows/eval-harness-agent.yml`: `dataset`에 `final-100-run-once` 추가. 한 번만 실행하고 결과를 보고 정답이나 지시문을 바꾸지 않음.
 - `python-inference/tests/test_evaluate_labeled_reviews.py`: 기존 평가 문장과 겹치지 않는지, 방식별 호출 기준과 실패 처리가 맞는지 확인하는 테스트 추가.
 
+### 최종 측정 결과에 따라 이전 방식으로 복원
+
+- 결과(새 최종 확인용 100건, 1회): 이전 방식(최초 지시문, 90%) 76건, 개선안(수정 지시문, 95%) 75건, KoELECTRA 단독 42건. Gemini 실패는 각각 53건 중 6건, 65건 중 18건.
+- 측정 전에 정한 "이전 방식보다 높지 않으면 되돌린다"는 조건에 따라 복원. 공식 점수는 76건.
+- `python-inference/agent/agent_runner.py`, `python-inference/main.py`, `python-inference/tests/test_main.py`, `frontend/components/ReviewNotes.tsx`: 최초 지시문과 90% 기준으로 복원. AI 안내 문구는 유지.
+- `python-inference/scripts/evaluate_labeled_reviews.py`, `python-inference/tests/test_evaluate_labeled_reviews.py`, `.github/workflows/eval-harness-agent.yml`: 측정이 끝난 `--final` 비교 기능 제거. 코드는 커밋 `26ab976`에 남아 있음.
+- `README.md`, `docs/PORTFOLIO_SUMMARY.md`: 새 공식 점수와 채택하지 않은 개선안 기록.
+
 ## 2026-12-29
 
 ### 배포 전 검토에서 찾은 예외 처리 문제 수정

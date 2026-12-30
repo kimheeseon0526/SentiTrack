@@ -15,7 +15,7 @@ from agent.schema import DecisionSource, ReviewInput, SentimentLabel
 MODEL_NAME = "jaehyeong/koelectra-base-v3-generalized-sentiment-analysis"
 MODEL_REVISION = "370f325ce11aabd837b89bfb3ffdc26fde354689"
 MAX_INPUT_TOKENS = 512
-AGENT_CONFIDENCE_THRESHOLD = 0.95
+AGENT_CONFIDENCE_THRESHOLD = 0.9
 
 logger = logging.getLogger(__name__)
 

@@ -3,8 +3,7 @@ name: Evaluation Harness (Agent, manual)
 # Manual-only: exercises the Gemini re-analysis agent. "synthetic-40" runs the 40-item
 # eval set through /predict; "labeled-dev-100" sends all 100 human-labeled dev reviews to
 # Gemini once and compares call thresholds; "holdout-100-run-once" scores the final
-# holdout exactly as the service does and must not be used for tuning; "final-100-run-once"
-# scores the previous and current methods on 100 new reviews. Costs real Gemini
+# holdout exactly as the service does and must not be used for tuning. Costs real Gemini
 # API quota, so it never runs on push/PR -- workflow_dispatch only. Reports results as a
 # Job Summary; does not gate the build, since the agent's live output is not deterministic run-to-run.
 on:
@@ -17,7 +16,6 @@ on:
           - synthetic-40
           - labeled-dev-100
           - holdout-100-run-once
-          - final-100-run-once
         default: synthetic-40
 
 jobs:
@@ -60,13 +58,6 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/evaluate_labeled_reviews.py --holdout
-
-      - name: Compare the previous and current methods on the new final reviews
-        if: inputs.dataset == 'final-100-run-once'
-        working-directory: python-inference
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python scripts/evaluate_labeled_reviews.py --final
 
       - name: Upload per-review Gemini decisions
         if: inputs.dataset != 'synthetic-40'
