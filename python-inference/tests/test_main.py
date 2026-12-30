@@ -143,7 +143,7 @@ def test_predict_inference_error_returns_500_without_label(client_with_model, mo
     mock_run_agent.assert_not_called()
 
 
-@pytest.mark.parametrize(("score", "invoked"), [(0.899, True), (0.9, False)])
+@pytest.mark.parametrize(("score", "invoked"), [(0.949, True), (0.95, False)])
 def test_predict_invokes_agent_only_below_threshold(client_with_model, monkeypatch, score, invoked):
     import main
 
