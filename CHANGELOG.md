@@ -9,6 +9,15 @@
 - `frontend/Dockerfile`, `gateway/Dockerfile`: `npm install` → `npm ci`. `package-lock.json`에 고정된 버전을 배포 이미지에도 설치하기 위함.
 - `frontend/components/ReviewForm.tsx`: 리뷰 등록 실패 시 서버의 영어 오류 대신 상태 코드별 한국어 안내 표시.
 
+### KoELECTRA 4개 라벨 파인튜닝 준비
+
+- `python-inference/training/train_01.csv`: 신규 생성. 학습용 합성 리뷰 400건(라벨별 100건). 정답은 AI가 붙인 초안이며 사람의 검수 전임. 현재 KoELECTRA는 긍정·부정만 답할 수 있어 혼합·중립을 학습시키기 위함. 평가용 문장과 글자 유사도를 비교해 비슷한 문장은 교체함.
+- `python-inference/training/train_01_retest.csv`: 신규 생성. 초안 정답을 가린 무작위 50건. 사람이 직접 판정해 초안의 라벨 품질을 확인하기 위함.
+- `python-inference/training/train_01_retest.csv`: 50건 직접 판정 완료. 초안과 48건 일치(96%). 답이 갈린 2건은 학습에서 제외.
+- `python-inference/scripts/finetune_koelectra.py`, `tests/test_finetune_koelectra.py`: 신규 생성. 출력을 4개 라벨로 바꿔 학습하고 개선용 100건으로 기존 모델과 비교. 새 라이브러리는 추가하지 않음.
+- `docs/FINETUNING_EXPERIMENT.md`: 신규 생성. 결과를 보기 전에 학습 설정과 다음 단계로 넘어가는 조건을 기록.
+- 1차 결과(시드 3개): 기존 45건 → 74, 84, 25건, 평균 61건. 시드 하나가 학습에 실패해 미리 정한 "평균 20건 이상 증가" 조건을 만족하지 못함. 운영 모델은 바꾸지 않음. 상세 결과는 `python-inference/training/finetune_dev_report.json`.
+
 ## 2026-12-30
 
 ### AI 분석 결과 안내 추가

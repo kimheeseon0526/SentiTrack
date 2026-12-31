@@ -1,0 +1,773 @@
+{
+  "train_size": 398,
+  "dev_labels": {
+    "POSITIVE": 25,
+    "NEGATIVE": 25,
+    "NEUTRAL": 25,
+    "MIXED": 25
+  },
+  "base": {
+    "correct": 45,
+    "total": 100,
+    "correct_per_label": {
+      "POSITIVE": 23,
+      "NEGATIVE": 22,
+      "MIXED": 0,
+      "NEUTRAL": 0
+    },
+    "high_confidence": 50,
+    "high_confidence_wrong": 12
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "seconds": 195,
+      "correct": 74,
+      "total": 100,
+      "correct_per_label": {
+        "POSITIVE": 19,
+        "NEGATIVE": 16,
+        "MIXED": 21,
+        "NEUTRAL": 18
+      },
+      "high_confidence": 11,
+      "high_confidence_wrong": 1,
+      "errors": [
+        {
+          "text": "장미 향을 좋아하시면 괜찮을 듯요. 저는 장미를 안 좋아해서 손이 안 가요.",
+          "gold": "NEGATIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.503
+        },
+        {
+          "text": "택배 상자가 다 젖어서 왔는데 제품은 멀쩡했습니다.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.811
+        },
+        {
+          "text": "벌써 세 통째 비웠습니다.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.939
+        },
+        {
+          "text": "전 버전이랑 비교하면 살짝 가벼워진 느낌이에요.",
+          "gold": "NEUTRAL",
+          "predicted": "MIXED",
+          "confidence": 0.59
+        },
+        {
+          "text": "좋은 향인 건 알겠는데 저는 멀미가 나요.",
+          "gold": "NEGATIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.47
+        },
+        {
+          "text": "교환 신청했더니 바로 처리해주셨어요. 향은 그냥 평범합니다.",
+          "gold": "NEUTRAL",
+          "predicted": "MIXED",
+          "confidence": 0.51
+        },
+        {
+          "text": "친구가 뿌린 거 맡고 따라 샀어요.",
+          "gold": "POSITIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.627
+        },
+        {
+          "text": "별 다섯 개도 모자라요",
+          "gold": "POSITIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.705
+        },
+        {
+          "text": "미니 사이즈로 먼저 써볼걸 그랬어요.",
+          "gold": "NEGATIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.746
+        },
+        {
+          "text": "세일할 때 사세요. 정가 주고 살 정도는 아니에요.",
+          "gold": "MIXED",
+          "predicted": "NEUTRAL",
+          "confidence": 0.747
+        },
+        {
+          "text": "향이 세지도 약하지도 않은 딱 중간이에요.",
+          "gold": "NEUTRAL",
+          "predicted": "POSITIVE",
+          "confidence": 0.371
+        },
+        {
+          "text": "포장은 정성스러웠는데 정작 향수가 반밖에 안 차 있었어요.",
+          "gold": "NEGATIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.576
+        },
+        {
+          "text": "친절하게 상담해주셨는데 추천받은 향은 저한테 너무 어른스러워요.",
+          "gold": "NEGATIVE",
+          "predicted": "MIXED",
+          "confidence": 0.858
+        },
+        {
+          "text": "하루 써보고 당근에 올렸습니다.",
+          "gold": "NEGATIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.726
+        },
+        {
+          "text": "이 향 단종시키면 진짜 가만 안 둬요",
+          "gold": "POSITIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.434
+        },
+        {
+          "text": "여러 번 뿌려야 겨우 향이 나는데 그 향이 또 너무 좋아서 문제네요.",
+          "gold": "MIXED",
+          "predicted": "POSITIVE",
+          "confidence": 0.814
+        },
+        {
+          "text": "비싼 값을 하는지는 솔직히 모르겠어요.",
+          "gold": "NEGATIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.741
+        },
+        {
+          "text": "기대도 실망도 없었어요.",
+          "gold": "NEUTRAL",
+          "predicted": "POSITIVE",
+          "confidence": 0.808
+        },
+        {
+          "text": "한 달째 쓰는데 아직도 이 향이 좋은 건지 아닌 건지 결론을 못 내렸어요",
+          "gold": "NEUTRAL",
+          "predicted": "POSITIVE",
+          "confidence": 0.435
+        },
+        {
+          "text": "화한 느낌이 있어서 졸릴 때 뿌리면 잠이 깨요",
+          "gold": "NEUTRAL",
+          "predicted": "POSITIVE",
+          "confidence": 0.602
+        },
+        {
+          "text": "남자가 써도 되고 여자가 써도 되는 향이에요",
+          "gold": "NEUTRAL",
+          "predicted": "MIXED",
+          "confidence": 0.337
+        },
+        {
+          "text": "향은 금방 날아가는데 그 짧은 시간이 너무 행복해요",
+          "gold": "POSITIVE",
+          "predicted": "MIXED",
+          "confidence": 0.472
+        },
+        {
+          "text": "향수 싫어하던 제가 매일 뿌리고 있네요",
+          "gold": "POSITIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.451
+        },
+        {
+          "text": "답변은 빠른데 해결은 안 해줘요. 새는 병 그대로 쓰는 중입니다",
+          "gold": "NEGATIVE",
+          "predicted": "MIXED",
+          "confidence": 0.494
+        },
+        {
+          "text": "좋은 냄새랑 이상한 냄새가 번갈아 나요",
+          "gold": "MIXED",
+          "predicted": "NEUTRAL",
+          "confidence": 0.56
+        },
+        {
+          "text": "상자 열 때 두근두근, 뿌리고 나서 시무룩",
+          "gold": "NEGATIVE",
+          "predicted": "MIXED",
+          "confidence": 0.808
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "seconds": 313,
+      "correct": 84,
+      "total": 100,
+      "correct_per_label": {
+        "POSITIVE": 22,
+        "NEGATIVE": 19,
+        "MIXED": 23,
+        "NEUTRAL": 20
+      },
+      "high_confidence": 25,
+      "high_confidence_wrong": 1,
+      "errors": [
+        {
+          "text": "벌써 세 통째 비웠습니다.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.946
+        },
+        {
+          "text": "좋은 향인 건 알겠는데 저는 멀미가 나요.",
+          "gold": "NEGATIVE",
+          "predicted": "MIXED",
+          "confidence": 0.761
+        },
+        {
+          "text": "친구가 뿌린 거 맡고 따라 샀어요.",
+          "gold": "POSITIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.571
+        },
+        {
+          "text": "별 다섯 개도 모자라요",
+          "gold": "POSITIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.536
+        },
+        {
+          "text": "미니 사이즈로 먼저 써볼걸 그랬어요.",
+          "gold": "NEGATIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.767
+        },
+        {
+          "text": "라벤더가 들어 있다고 적혀 있는데 저는 잘 못 느꼈어요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.655
+        },
+        {
+          "text": "세일할 때 사세요. 정가 주고 살 정도는 아니에요.",
+          "gold": "MIXED",
+          "predicted": "NEUTRAL",
+          "confidence": 0.796
+        },
+        {
+          "text": "향이 세지도 약하지도 않은 딱 중간이에요.",
+          "gold": "NEUTRAL",
+          "predicted": "POSITIVE",
+          "confidence": 0.683
+        },
+        {
+          "text": "포장은 정성스러웠는데 정작 향수가 반밖에 안 차 있었어요.",
+          "gold": "NEGATIVE",
+          "predicted": "MIXED",
+          "confidence": 0.696
+        },
+        {
+          "text": "친절하게 상담해주셨는데 추천받은 향은 저한테 너무 어른스러워요.",
+          "gold": "NEGATIVE",
+          "predicted": "MIXED",
+          "confidence": 0.802
+        },
+        {
+          "text": "하루 써보고 당근에 올렸습니다.",
+          "gold": "NEGATIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.804
+        },
+        {
+          "text": "여러 번 뿌려야 겨우 향이 나는데 그 향이 또 너무 좋아서 문제네요.",
+          "gold": "MIXED",
+          "predicted": "POSITIVE",
+          "confidence": 0.883
+        },
+        {
+          "text": "비싼 값을 하는지는 솔직히 모르겠어요.",
+          "gold": "NEGATIVE",
+          "predicted": "NEUTRAL",
+          "confidence": 0.8
+        },
+        {
+          "text": "기대도 실망도 없었어요.",
+          "gold": "NEUTRAL",
+          "predicted": "POSITIVE",
+          "confidence": 0.876
+        },
+        {
+          "text": "화한 느낌이 있어서 졸릴 때 뿌리면 잠이 깨요",
+          "gold": "NEUTRAL",
+          "predicted": "MIXED",
+          "confidence": 0.792
+        },
+        {
+          "text": "언니는 달다고 하고 저는 쌉싸름하다고 했어요",
+          "gold": "NEUTRAL",
+          "predicted": "POSITIVE",
+          "confidence": 0.737
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "seconds": 313,
+      "correct": 25,
+      "total": 100,
+      "correct_per_label": {
+        "POSITIVE": 0,
+        "NEGATIVE": 25,
+        "MIXED": 0,
+        "NEUTRAL": 0
+      },
+      "high_confidence": 0,
+      "high_confidence_wrong": 0,
+      "errors": [
+        {
+          "text": "출근길에 뿌리면 하루 종일 은은하게 따라와요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "100ml 용량이고 스프레이 타입이에요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향이 독하지 않아서 사무실에서도 눈치 안 보여요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "처음엔 알코올 냄새가 확 올라오는데 5분 지나면 진짜 좋아져요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "택배 상자가 다 젖어서 왔는데 제품은 멀쩡했습니다.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "엄마 드렸더니 너무 좋아하세요!! 효도했네요ㅎㅎ",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "상큼한 귤 향으로 시작해서 나무 향으로 끝나요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "여름엔 좋은데 겨울엔 좀 추워 보이는 향이에요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "벌써 세 통째 비웠습니다.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "가격 착하고 병도 예쁜데 향이 남의 집 화장실 방향제예요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "아직 개봉 전이라 향은 나중에 추가할게요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "달달한 거 싫어하는데 이건 신기하게 안 질려요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "그럭저럭 쓸 만해요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.407
+        },
+        {
+          "text": "향은 취향 저격인데 옷에 얼룩이 남아서 고민돼요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "품절되기 전에 하나 더 쟁여둬야겠어요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "전 버전이랑 비교하면 살짝 가벼워진 느낌이에요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "교환 신청했더니 바로 처리해주셨어요. 향은 그냥 평범합니다.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "친구가 뿌린 거 맡고 따라 샀어요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "별 다섯 개도 모자라요",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "비 오는 날 숲에 들어온 것 같아요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "분사구가 뻑뻑한 거 빼고는 다 만족해요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향은 진짜 예쁜데 가격표 보고 조용히 내려놨어요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "토요일에 주문해서 화요일에 도착했네요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "은은해서 좋긴 한데 저만 맡을 수 있는 수준이에요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "시향지에 뿌렸을 때랑 피부에 뿌렸을 때가 달라요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "회사 동료가 무슨 향수냐고 물어봐서 바로 알려줬어요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "병이 무거워서 고급스러운데 들고 다니기는 힘들어요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "라벤더가 들어 있다고 적혀 있는데 저는 잘 못 느꼈어요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "세일할 때 사세요. 정가 주고 살 정도는 아니에요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향이 세지도 약하지도 않은 딱 중간이에요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "첫사랑 생각나는 향... 말이 필요 없음",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "남자친구 주려고 샀는데 아직 못 줬어요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "머리 아픈 향수만 만나다가 드디어 정착했습니다.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "달콤해서 좋은데 여름에 뿌리면 좀 끈적한 느낌이 들어요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "흔한 향이라 특별하진 않은데 그래서 편하게 쓰기 좋아요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.263
+        },
+        {
+          "text": "예전에 쓰던 거랑 같은 제품인데 병 모양이 바뀌었어요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "무화과 향이라는데 무화과를 안 먹어봐서 비교를 못 하겠어요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "오래가는 건 최고인데 처음 30분은 꾹 참아야 해요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "이 향 단종시키면 진짜 가만 안 둬요",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "여러 번 뿌려야 겨우 향이 나는데 그 향이 또 너무 좋아서 문제네요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "설명서에는 손목이랑 목에 뿌리라고 되어 있어요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "잠들기 전에 베개에 살짝 뿌리면 꿀잠 자요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "휴대하기 편한 크기인데 뚜껑이 자꾸 가방 안에서 열려요.",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "쓰다 보니 정이 드네요.",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "기대도 실망도 없었어요.",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향 자체는 흠잡을 데 없어요. 근데 이 용량에 이 가격은 좀 너무하지 않나요?",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "탑노트는 베르가못이고 베이스는 샌달우드라고 합니다",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향은 제 스타일인데 뿌리고 나면 피부가 살짝 가려워요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "이거 뿌리고 소개팅 나갔다가 잘됐습니다. 감사합니다 사장님",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "잔향은 좋은데 거기까지 가는 길이 너무 험난해요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "사은품으로 핸드크림이 같이 왔어요",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "회의 들어가기 전에 뿌리면 자신감이 생겨요",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "색이 약간 노란 편입니다",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "이거 만든 조향사님 상 드려야 돼요",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "한 달째 쓰는데 아직도 이 향이 좋은 건지 아닌 건지 결론을 못 내렸어요",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "화한 느낌이 있어서 졸릴 때 뿌리면 잠이 깨요",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "남자가 써도 되고 여자가 써도 되는 향이에요",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "겨울 코트에 뿌리면 딱인데 셔츠에는 자국이 남네요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향은 금방 날아가는데 그 짧은 시간이 너무 행복해요",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향은 오래 남는데 처음 맡았던 그 예쁜 향이 아니라 다른 향이 남아요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "샘플 두 개 받았는데 둘 다 아직 안 뜯었어요",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향수 싫어하던 제가 매일 뿌리고 있네요",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "시트러스인 줄 알았는데 머스크 쪽에 더 가까워요",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "첫 향은 레몬 사탕처럼 상큼해요. 대신 끝에 남는 쓴 향은 별로예요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "병은 장식장에 올려두고 싶을 만큼 예뻐요. 향은 자꾸 코를 찔러요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "이 가격에 이 정도 향이면 거저예요",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "언니는 달다고 하고 저는 쌉싸름하다고 했어요",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "집에서 뿌리면 아늑하고 좋아요. 밖에서 뿌리면 답답하고 촌스럽게 느껴져요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "부모님 두 분이 서로 쓰겠다고 하셔서 한 병 더 주문했어요",
+          "gold": "POSITIVE",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "리필이 되는 건 반가운데 리필 값이 본품이랑 똑같아요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "커피 향은 진짜 같아서 감탄했어요. 같이 나는 고무 냄새는 왜 넣었을까요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향 합격, 뚜껑 불합격",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "좋은 냄새랑 이상한 냄새가 번갈아 나요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향수병 옆면에 제품 번호가 적혀 있네요",
+          "gold": "NEUTRAL",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        },
+        {
+          "text": "향은 우아한데 분사 소리가 너무 커서 깜짝깜짝 놀라요",
+          "gold": "MIXED",
+          "predicted": "NEGATIVE",
+          "confidence": 0.255
+        }
+      ]
+    }
+  ]
+}
