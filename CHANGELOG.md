@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026-12-31
+
+### 배포 전 점검에서 찾은 문제 수정
+
+- `docs/DEPLOY_CHECKLIST.md`: 신규 생성. 운영 DB와 이미지 백업, 배포 후 확인, 복구 순서 정리. 새 상품의 가격이 `NULL`이라 코드만 되돌리면 이전 홈 화면에서 오류가 나기 때문.
+- `frontend/.dockerignore`: 신규 생성. Windows에서 설치한 `node_modules`가 Linux 이미지에 덮어써지지 않게 제외.
+- `frontend/Dockerfile`, `gateway/Dockerfile`: `npm install` → `npm ci`. `package-lock.json`에 고정된 버전을 배포 이미지에도 설치하기 위함.
+- `frontend/components/ReviewForm.tsx`: 리뷰 등록 실패 시 서버의 영어 오류 대신 상태 코드별 한국어 안내 표시.
+
 ## 2026-12-30
 
 ### AI 분석 결과 안내 추가

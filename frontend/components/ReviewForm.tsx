@@ -5,6 +5,11 @@ import Link from "next/link";
 import { useAuth } from "@/lib/AuthContext";
 import { Review } from "@/lib/types";
 
+const SUBMIT_ERRORS: Record<number, string> = {
+  401: "로그인이 만료되었습니다. 다시 로그인해주세요.",
+  502: "지금은 감성 분석을 할 수 없습니다. 잠시 후 다시 시도해주세요.",
+};
+
 export default function ReviewForm({
   productId,
   onReviewAdded,
@@ -45,8 +50,7 @@ export default function ReviewForm({
       });
 
       if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        setErrorMessage(data?.error ?? "분석 중 오류가 발생했습니다.");
+        setErrorMessage(SUBMIT_ERRORS[response.status] ?? "리뷰를 등록하지 못했습니다. 잠시 후 다시 시도해주세요.");
         return;
       }
 
